@@ -1,0 +1,1108 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 6a0f03f..ce3732d 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -352,6 +352,7 @@ if(EMSCRIPTEN)
+         "-sINITIAL_MEMORY=134217728"
+         "-sSTACK_SIZE=4194304"
+         "-sASYNCIFY=1"
++        "-sASYNCIFY_STACK_SIZE=131072"
+         "-sEMULATE_FUNCTION_POINTER_CASTS=1"
+         "-sFORCE_FILESYSTEM=1"
+         "-sINVOKE_RUN=0"
+diff --git a/include/platform/native_draw3d.h b/include/platform/native_draw3d.h
+index f823aa0..22aa7a2 100644
+--- a/include/platform/native_draw3d.h
++++ b/include/platform/native_draw3d.h
+@@ -15,7 +15,7 @@
+ // and depth tests with the same depth encoding PGXP uses, so native and
+ // retail geometry share one depth buffer while both paths coexist.
+ 
+-#if defined(__vita__) || defined(__EMSCRIPTEN__)
++#if defined(__vita__)
+ #define NATIVE_DRAW3D_SUPPORTED 0
+ #else
+ #define NATIVE_DRAW3D_SUPPORTED 1
+diff --git a/main.c b/main.c
+index 2a9c35e..d95298a 100644
+--- a/main.c
++++ b/main.c
+@@ -1,6 +1,11 @@
+ #define _CRT_SECURE_NO_WARNINGS
+ #define SDL_MAIN_HANDLED
+ 
++#if defined(__EMSCRIPTEN__)
++#include <emscripten.h>
++EM_JS(int, CtrWeb_RenderWidth, (void), { return Module.ctrRenderWidth | 0; });
++EM_JS(int, CtrWeb_RenderHeight, (void), { return Module.ctrRenderHeight | 0; });
++#endif
+ #include <stdint.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -514,6 +519,19 @@ int main(int argc, char *argv[])
+ #if defined(__vita__)
+ 	printf("[CTR Native] Turbocharged widescreen 960x544\n");
+ 	Platform_Init("Crash Team Racing: Turbocharged", 960, 544);
++#elif defined(__EMSCRIPTEN__) && CTR_NATIVE_WIDESCREEN
++	{
++		/* web page picks the render size (Module.ctrRenderWidth/Height: smaller on Chromebooks) */
++		int webW = CtrWeb_RenderWidth();
++		int webH = CtrWeb_RenderHeight();
++		if (webW < 320 || webH < 180 || webW > 3840 || webH > 2160)
++		{
++			webW = 1280;
++			webH = 720;
++		}
++		printf("[CTR Native] Turbocharged widescreen %dx%d (web)\n", webW, webH);
++		Platform_Init("Crash Team Racing: Turbocharged", webW, webH);
++	}
+ #elif CTR_NATIVE_WIDESCREEN
+ 	printf("[CTR Native] Turbocharged widescreen 1280x720\n");
+ 	Platform_Init("Crash Team Racing: Turbocharged", 1280, 720);
+diff --git a/platform/native_disc_image.c b/platform/native_disc_image.c
+index f992311..2158b0e 100644
+--- a/platform/native_disc_image.c
++++ b/platform/native_disc_image.c
+@@ -45,6 +45,59 @@ global_variable char s_nativeDiscImagePath[NATIVE_DISC_IMAGE_PATH_MAX];
+ global_variable SceUID s_nativeDiscImageFd = -1;
+ #else
+ global_variable SDL_IOStream *s_nativeDiscImageFile;
++#if defined(__EMSCRIPTEN__)
++#include <emscripten.h>
++global_variable int s_nativeDiscImageWeb;
++internal int NativeDiscImage_OpenFileSDL(const char *path, u64 *sizeOut);
++/* Module.ctrDisc: the player's disc as a Blob. Reads go through 1 MiB chunks
++ * kept in a small LRU cache; a miss waits (Asyncify) for Blob.arrayBuffer(). */
++EM_JS(double, CtrWebDisc_Size, (void), {
++	return (Module.ctrDisc && Module.ctrDisc.size) ? Module.ctrDisc.size : 0;
++});
++EM_JS(int, CtrWebDisc_ReadCached, (void *dst, u32 count, double offset), {
++	var C = Module.ctrDiscCache;
++	if (!C) C = Module.ctrDiscCache = { chunks: new Map(), size: 1 << 20, max: 64 };
++	var end = offset + count, pos = offset, out = dst;
++	while (pos < end) {
++		var idx = Math.floor(pos / C.size), chunk = C.chunks.get(idx);
++		if (!chunk) return 0;
++		C.chunks.delete(idx); C.chunks.set(idx, chunk);
++		var start = pos - idx * C.size, n = Math.min(end - pos, chunk.length - start);
++		if (n <= 0) return 0;
++		HEAPU8.set(chunk.subarray(start, start + n), out);
++		pos += n; out += n;
++	}
++	return 1;
++});
++EM_ASYNC_JS(int, CtrWebDisc_ReadAsync, (void *dst, u32 count, double offset), {
++	var C = Module.ctrDiscCache, disc = Module.ctrDisc;
++	try {
++		var first = Math.floor(offset / C.size), last = Math.floor((offset + count - 1) / C.size);
++		/* read ahead: the game streams files front to back */
++		var ahead = Math.min(last + 3, Math.floor((disc.size - 1) / C.size));
++		var lo = first;
++		while (lo <= ahead && C.chunks.has(lo)) lo++;
++		var hi = lo;
++		while (hi + 1 <= ahead && !C.chunks.has(hi + 1)) hi++;
++		if (lo <= ahead) {
++			var buf = new Uint8Array(await disc.slice(lo * C.size, Math.min(disc.size, (hi + 1) * C.size)).arrayBuffer());
++			for (var i = lo; i <= hi; i++) C.chunks.set(i, buf.slice((i - lo) * C.size, (i - lo + 1) * C.size));
++		}
++		for (var j = first; j <= last; j++) if (!C.chunks.has(j)) {
++			C.chunks.set(j, new Uint8Array(await disc.slice(j * C.size, Math.min(disc.size, (j + 1) * C.size)).arrayBuffer()));
++		}
++		while (C.chunks.size > C.max) C.chunks.delete(C.chunks.keys().next().value);
++	} catch (e) {
++		console.error('[CTR Web] disc read failed', e);
++		return 0;
++	}
++	return _CtrWebDisc_ReadCachedC(dst, count, offset);
++});
++EMSCRIPTEN_KEEPALIVE int CtrWebDisc_ReadCachedC(void *dst, u32 count, double offset)
++{
++	return CtrWebDisc_ReadCached(dst, count, offset);
++}
++#endif
+ #endif
+ global_variable struct NativeDiscImageFile s_nativeDiscImageRoot;
+ global_variable int s_nativeDiscImageAvailable;
+@@ -127,6 +180,10 @@ internal int NativeDiscImage_FileIsOpen(void)
+ #if defined(__vita__)
+ 	return s_nativeDiscImageFd >= 0;
+ #else
++#if defined(__EMSCRIPTEN__)
++	if (s_nativeDiscImageWeb)
++		return 1;
++#endif
+ 	return s_nativeDiscImageFile != NULL;
+ #endif
+ }
+@@ -140,6 +197,9 @@ internal void NativeDiscImage_CloseFile(void)
+ 		s_nativeDiscImageFd = -1;
+ 	}
+ #else
++#if defined(__EMSCRIPTEN__)
++	s_nativeDiscImageWeb = 0;
++#endif
+ 	if (s_nativeDiscImageFile != NULL)
+ 	{
+ 		SDL_CloseIO(s_nativeDiscImageFile);
+@@ -166,7 +226,26 @@ internal int NativeDiscImage_OpenFile(const char *path, u64 *sizeOut)
+ 	}
+ 	*sizeOut = (u64)imageSize;
+ 	return 1;
++#elif defined(__EMSCRIPTEN__)
++	/* Web: the disc stays a Blob in the page (Module.ctrDisc) and is read on
++	 * demand, so a 600 MB image never has to fit in memory. */
++	double imageSize = CtrWebDisc_Size();
++	(void)path;
++	if (imageSize <= 0)
++	{
++		return NativeDiscImage_OpenFileSDL(path, sizeOut);
++	}
++	s_nativeDiscImageWeb = 1;
++	*sizeOut = (u64)imageSize;
++	return 1;
+ #else
++	return NativeDiscImage_OpenFileSDL(path, sizeOut);
++#endif
++}
++
++internal int NativeDiscImage_OpenFileSDL(const char *path, u64 *sizeOut)
++{
++#if !defined(__vita__)
+ 	Sint64 imageSize;
+ 
+ 	s_nativeDiscImageFile = SDL_IOFromFile(path, "rb");
+@@ -190,6 +269,14 @@ internal int NativeDiscImage_ReadFileAt(void *dst, u32 byteCount, u64 offset)
+ 	return (offset <= (u64)INT64_MAX) &&
+ 	       (sceIoPread(s_nativeDiscImageFd, dst, (SceSize)byteCount, (SceOff)offset) == (int)byteCount);
+ #else
++#if defined(__EMSCRIPTEN__)
++	if (s_nativeDiscImageWeb)
++	{
++		if (CtrWebDisc_ReadCached(dst, byteCount, (double)offset))
++			return 1;
++		return CtrWebDisc_ReadAsync(dst, byteCount, (double)offset);
++	}
++#endif
+ 	return (offset <= (u64)INT64_MAX) && (SDL_SeekIO(s_nativeDiscImageFile, (Sint64)offset, SDL_IO_SEEK_SET) >= 0) &&
+ 	       (SDL_ReadIO(s_nativeDiscImageFile, dst, byteCount) == byteCount);
+ #endif
+diff --git a/web/shell.html b/web/shell.html
+index 631858f..06df496 100644
+--- a/web/shell.html
++++ b/web/shell.html
+@@ -2,304 +2,688 @@
+ <html lang="en">
+ <head>
+   <meta charset="utf-8">
+-  <meta name="viewport" content="width=device-width, initial-scale=1">
+-  <title>Crash Team Racing: Turbocharged</title>
++  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
++  <meta name="theme-color" content="#0d0f14">
++  <title>CTR Turbocharged (web)</title>
+   <style>
+-    :root {
+-      color-scheme: dark;
+-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+-      background: #101010;
+-      color: #f4f1ea;
+-    }
+-
++    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+     * { box-sizing: border-box; }
++    html, body { margin: 0; height: 100%; background: #000; color: #f4f1ea; overflow: hidden;
++      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
++    #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
++    #canvas { display: block; background: #000; outline: none; }
++
++    /* start screen */
++    #start { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px;
++      background: radial-gradient(ellipse at 50% 0%, #3a1f06 0%, #120c06 55%, #07080b 100%); overflow-y: auto; }
++    #start[hidden] { display: none; }
++    .card { width: min(520px, 100%); background: rgba(20, 20, 24, 0.92); border: 1px solid #3a3226; border-radius: 14px;
++      padding: 18px 18px 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); user-select: text; -webkit-user-select: text; }
++    h1 { margin: 0 0 2px; font-size: 1.35rem; color: #ffb02e; letter-spacing: 0.02em; }
++    .sub { margin: 0 0 14px; color: #a8a196; font-size: 0.86rem; }
++    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
++    button, .filebtn { border: 0; border-radius: 9px; padding: 11px 16px; font: inherit; font-weight: 700; cursor: pointer;
++      background: #2a2b31; color: #f4f1ea; }
++    button.primary, .filebtn.primary { background: #f28c18; color: #140d02; }
++    button:disabled { opacity: 0.45; cursor: default; }
++    .filebtn input { display: none; }
++    #status { min-height: 1.3em; color: #d9d2c5; font-size: 0.9rem; }
++    #status.err { color: #ff8a7a; }
++    .bar { height: 6px; border-radius: 3px; background: #2a2b31; overflow: hidden; margin-top: 6px; }
++    .bar > div { height: 100%; width: 0; background: #f28c18; transition: width 0.15s; }
++    details { margin-top: 10px; color: #bdb6aa; font-size: 0.84rem; }
++    summary { cursor: pointer; color: #e6dfd2; }
++    table { border-collapse: collapse; margin-top: 6px; }
++    td { padding: 2px 10px 2px 0; vertical-align: top; }
++    kbd { background: #2a2b31; border-radius: 4px; padding: 1px 5px; font-size: 0.8rem; }
++    label.chk { display: flex; gap: 6px; align-items: center; font-size: 0.86rem; color: #cfc8bb; }
++    .small { font-size: 0.78rem; color: #8d877d; }
++    .small a { color: #b9a98e; }
++
++    /* top-right buttons while playing */
++    #hud { position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 15;
++      display: none; gap: 8px; }
++    #hud.on { display: flex; }
++    .round { width: 40px; height: 40px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center;
++      background: rgba(20, 20, 24, 0.55); border: 2px solid rgba(255, 255, 255, 0.35); color: #fff; font-size: 18px; }
++    .round.on { border-color: #f28c18; }
++
++    /* touch controls (same layout as the Android phone app) */
++    #touch { position: fixed; inset: 0; z-index: 10; display: none; pointer-events: none; }
++    #touch.on { display: block; }
++    .tc { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center;
++      border: 2px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.28); color: rgba(255, 255, 255, 0.9);
++      font-weight: 800; transform: translate(-50%, -50%); }
++    .tc.down { background: rgba(242, 140, 24, 0.55); border-color: #ffc06a; }
++    .tc.bar { border-radius: 12px; }
++    #stickBase { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); background: rgba(0, 0, 0, 0.22);
++      transform: translate(-50%, -50%); }
++    #stickKnob { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.45); transform: translate(-50%, -50%); }
++    .txt { flex: 1; min-width: 0; padding: 10px 11px; border-radius: 9px; border: 1px solid #3a3a42; background: #111216; color: #f4f1ea; font: inherit; }
++    #ghList { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
++    #ghList li { background: #1b1c21; border: 1px solid #2f3038; border-radius: 9px; padding: 8px 10px; }
++    #ghList .top { display: flex; gap: 8px; align-items: center; }
++    #ghList .name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.88rem; }
++    #ghList .msg { font-size: 0.8rem; color: #bdb6aa; margin-top: 4px; }
++    #ghList .msg.err { color: #ff8a7a; }
++    #ghList a { color: #f2b45c; }
++    #rotate { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; text-align: center;
++      background: rgba(0, 0, 0, 0.85); font-size: 1.1rem; padding: 24px; }
++  </style>
++</head>
++<body>
++  <div id="stage"><canvas id="canvas" width="1280" height="720" tabindex="0" oncontextmenu="event.preventDefault()"></canvas></div>
+ 
+-    body {
+-      margin: 0;
+-      min-height: 100vh;
+-      display: grid;
+-      place-items: center;
+-      background: #242424;
+-    }
++  <div id="touch">
++    <div id="stickBase"></div><div id="stickKnob"></div>
++  </div>
+ 
+-    main {
+-      width: min(1280px, 100vw);
+-      padding: 20px;
+-    }
++  <div id="hud">
++    <button class="round" id="touchToggle" title="Touch controls on/off">🎮</button>
++    <button class="round" id="fsBtn" title="Fullscreen">⛶</button>
++  </div>
+ 
+-    .launcher {
+-      margin-bottom: 14px;
+-      display: flex;
+-      flex-wrap: wrap;
+-      align-items: center;
+-      gap: 10px;
+-      padding: 12px 14px;
+-      border: 1px solid #353535;
+-      background: #181818;
+-    }
++  <div id="rotate">Turn your phone sideways to play.</div>
+ 
+-    .launcher strong { margin-right: auto; }
++  <div id="start">
++    <div class="card">
++      <h1>Crash Team Racing: Turbocharged</h1>
++      <p class="sub">Web port of the CTR Android app (CTR-Native decompilation). Bring your own disc: the game files are not included.</p>
+ 
+-    input[type="file"] { max-width: 100%; }
++      <div id="discRow" class="row">
++        <label class="filebtn primary">Choose your CTR disc (ctr-u.bin)
++          <input id="disc" type="file" accept=".bin,application/octet-stream">
++        </label>
++      </div>
++      <div id="savedRow" class="row" hidden>
++        <button class="primary" id="playSaved">▶ Play</button>
++        <span id="savedName" class="small"></span>
++        <button id="forgetDisc">Use another disc</button>
++      </div>
++      <details id="ghBox">
++        <summary>Load the disc from GitHub</summary>
++        <div class="small" style="margin-top:6px">Paste a GitHub repo that has your CTR disc (ctr-u.bin, or a .zip with it) in its releases.</div>
++        <div class="row">
++          <input id="ghRepo" class="txt" type="text" placeholder="owner/repo or github.com/owner/repo" autocomplete="off" autocapitalize="off" spellcheck="false">
++          <button id="ghSearch">Search</button>
++        </div>
++        <div id="ghMsg" class="small"></div>
++        <ul id="ghList"></ul>
++        <details>
++          <summary>GitHub settings</summary>
++          <div class="small">Token (only for private repos or more than 60 searches an hour; kept in this browser, sent only to GitHub):</div>
++          <div class="row"><input id="ghToken" class="txt" type="password" placeholder="ghp_… (optional)" autocomplete="off"></div>
++          <div class="small">Download proxy (GitHub's file host blocks direct downloads from web pages; same proxy as Play!). <code>{url}</code> marks the file address. Empty = off.</div>
++          <div class="row"><input id="ghProxy" class="txt" type="text" autocomplete="off" spellcheck="false"><button id="ghProxyReset">Default</button></div>
++        </details>
++      </details>
++      <div class="row">
++        <label class="chk">Graphics
++          <select id="gfx" class="txt" style="flex:0 1 auto">
++            <option value="auto">Auto</option>
++            <option value="light">Light (Chromebooks, older laptops)</option>
++            <option value="full">Full (fast PCs)</option>
++          </select>
++        </label>
++        <span id="gfxNote" class="small"></span>
++      </div>
++      <label class="chk"><input type="checkbox" id="remember" checked> Remember the disc in this browser (no need to pick it again)</label>
++
++      <div id="status">Loading the game engine…</div>
++      <div class="bar"><div id="barFill"></div></div>
++
++      <details>
++        <summary>Controls</summary>
++        <table>
++          <tr><td>Gamepad</td><td>Plug in any controller (Xbox, PlayStation, Switch Pro) and press a button. A second pad plays player 2.</td></tr>
++          <tr><td>Keyboard</td><td><kbd>←↑→↓</kbd> steer · <kbd>C</kbd> ✕ accelerate / OK · <kbd>V</kbd> ○ · <kbd>X</kbd> □ brake · <kbd>Z</kbd> △ ·
++            <kbd>R Shift</kbd> R1 hop · <kbd>L Shift</kbd> L1 · <kbd>Enter</kbd> Start · <kbd>Space</kbd> Select</td></tr>
++          <tr><td>Touch</td><td>Stick on the left, ✕ ○ □ △ and R1 on the right, L1 above the stick, Select/Start at the top. 🎮 (top right) turns them on and off.</td></tr>
++        </table>
++      </details>
++      <details>
++        <summary>Save data</summary>
++        <div class="row">
++          <button id="export-save" disabled>Export save</button>
++          <button id="import-save" disabled>Import save</button>
++          <input id="import-save-file" type="file" accept=".hosave,application/json" hidden>
++        </div>
++        <div class="small">Saves and settings stay in this browser. Export them to move them to another device.</div>
++      </details>
++      <p class="small">Needs the NTSC-U (USA) disc as one raw .bin (about 578 MB). Based on
++        <a href="https://github.com/SgtBilko76/CTR-Turbocharged-VR" target="_blank" rel="noopener">CTR Turbocharged</a> (GPL-3.0).
++        Fonts: <a href="assets/fonts/LuckiestGuy-Apache-2.0.txt">Luckiest Guy</a>, <a href="assets/fonts/FuzzyBubbles-OFL.txt">Fuzzy Bubbles</a>.</p>
++    </div>
++  </div>
+ 
+-    button {
+-      border: 0;
+-      padding: 9px 18px;
+-      font: inherit;
+-      font-weight: 700;
+-      cursor: pointer;
+-      background: #f28c18;
+-      color: #111;
+-    }
++  <script>
++    const $ = id => document.getElementById(id);
++    const canvas = $('canvas');
++    const statusText = $('status');
++    const setStatus = (text, err) => { statusText.textContent = text; statusText.classList.toggle('err', !!err); };
++    const setBar = f => { $('barFill').style.width = `${Math.round(Math.max(0, Math.min(1, f)) * 100)}%`; };
++    let runtimeReady = false, persistenceReady = false, gameStarted = false;
++    let savedDisc = null;
++    const saveArchiveFormat = 'CTR-HIGH-OCTANE-WEB-SAVE-V1';
++    const DISC_SECTOR = 2352;
+ 
+-    button:disabled {
+-      cursor: default;
+-      opacity: 0.45;
++    /* ---------- remembered disc (IndexedDB keeps the Blob on disk, not in memory) ---------- */
++    function discDb() {
++      return new Promise((resolve, reject) => {
++        const req = indexedDB.open('ctr-web-disc', 1);
++        req.onupgradeneeded = () => req.result.createObjectStore('disc');
++        req.onsuccess = () => resolve(req.result);
++        req.onerror = () => reject(req.error);
++      });
+     }
+-
+-    #status {
+-      flex-basis: 100%;
+-      color: #bdb8ae;
+-      font-size: 0.9rem;
++    async function discGet() {
++      const db = await discDb();
++      return new Promise((resolve, reject) => {
++        const req = db.transaction('disc').objectStore('disc').get('ctr-u.bin');
++        req.onsuccess = () => resolve(req.result || null);
++        req.onerror = () => reject(req.error);
++      });
+     }
+-
+-    #canvas {
+-      display: block;
+-      width: 100%;
+-      aspect-ratio: 16 / 9;
+-      background: #000;
+-      outline: none;
++    async function discPut(blob) {
++      const db = await discDb();
++      return new Promise((resolve, reject) => {
++        const tx = db.transaction('disc', 'readwrite');
++        tx.objectStore('disc').put(blob, 'ctr-u.bin');
++        tx.oncomplete = () => resolve();
++        tx.onerror = tx.onabort = () => reject(tx.error);
++      });
++    }
++    async function discDelete() {
++      const db = await discDb();
++      return new Promise(resolve => {
++        const tx = db.transaction('disc', 'readwrite');
++        tx.objectStore('disc').delete('ctr-u.bin');
++        tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
++      });
+     }
+ 
+-  </style>
+-</head>
+-<body>
+-  <main>
+-    <section class="launcher">
+-      <strong>Crash Team Racing: Turbocharged</strong>
+-      <label>CTR disc <input id="disc" type="file" accept=".bin,application/octet-stream"></label>
+-      <label>Online Key File <input id="account-key" type="file" accept=".key,text/plain"></label>
+-      <button id="export-save" type="button" disabled>Export Save</button>
+-      <button id="import-save" type="button" disabled>Import Save</button>
+-      <input id="import-save-file" type="file" accept=".hosave,application/json" hidden>
+-      <button id="play" type="button" disabled>Play</button>
+-      <div id="status">Loading WebAssembly runtime...</div>
+-      <div>Font licences:
+-        <a href="assets/fonts/LuckiestGuy-Apache-2.0.txt">Luckiest Guy (Apache 2.0)</a>,
+-        <a href="assets/fonts/LuckiestGuy-NOTICE.txt">attribution</a>,
+-        <a href="assets/fonts/FuzzyBubbles-OFL.txt">Fuzzy Bubbles (OFL 1.1)</a>.
+-      </div>
+-    </section>
+-
+-    <canvas id="canvas" width="1280" height="720" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+-  </main>
++    function checkDisc(blob) {
++      if (!blob || !blob.size) return 'That file is empty.';
++      if (blob.size % DISC_SECTOR !== 0) return 'That file is not a raw .bin disc image (its size is not a whole number of 2352-byte sectors). Use the single .bin of the NTSC-U disc.';
++      if (blob.size < 300 * 1024 * 1024) return 'That file is too small to be the CTR disc.';
++      return null;
++    }
+ 
+-  <script>
+-    const discInput = document.getElementById('disc');
+-    const accountKeyInput = document.getElementById('account-key');
+-    const exportSaveButton = document.getElementById('export-save');
+-    const importSaveButton = document.getElementById('import-save');
+-    const importSaveInput = document.getElementById('import-save-file');
+-    const playButton = document.getElementById('play');
+-    const statusText = document.getElementById('status');
+-    const canvas = document.getElementById('canvas');
+-    let runtimeReady = false;
+-    let persistenceReady = false;
+-    let gameStarted = false;
+-    let persistenceSyncInFlight = false;
+-    let persistenceSyncQueued = false;
+-    const saveArchiveFormat = 'CTR-HIGH-OCTANE-WEB-SAVE-V1';
++    function updateButtons() {
++      $('export-save').disabled = !persistenceReady;
++      $('import-save').disabled = !persistenceReady || gameStarted;
++      $('playSaved').disabled = !runtimeReady || !persistenceReady || gameStarted;
++      $('disc').disabled = gameStarted;
++    }
+ 
+-    function updatePlayState() {
+-      playButton.disabled = !runtimeReady || !persistenceReady || gameStarted || !discInput.files.length;
+-      exportSaveButton.disabled = !persistenceReady;
+-      importSaveButton.disabled = !persistenceReady || gameStarted;
++    function showSaved(blob) {
++      savedDisc = blob;
++      $('savedRow').hidden = !blob;
++      $('discRow').hidden = !!blob;
++      if (blob) $('savedName').textContent = `Disc remembered (${(blob.size / 1048576).toFixed(0)} MB)`;
++      updateButtons();
+     }
+ 
+-    discInput.addEventListener('change', updatePlayState);
++    discGet().then(blob => { if (blob && !checkDisc(blob)) showSaved(blob); }).catch(() => {});
++
++    $('forgetDisc').addEventListener('click', async () => { await discDelete(); showSaved(null); });
++    $('playSaved').addEventListener('click', () => startGame(savedDisc, false));
++    $('disc').addEventListener('change', () => {
++      const file = $('disc').files[0];
++      if (!file) return;
++      const problem = checkDisc(file);
++      if (problem) { setStatus(problem, true); $('disc').value = ''; return; }
++      if (!runtimeReady || !persistenceReady) { setStatus('Still loading the game engine, one moment…'); waitThen(() => startGame(file, true)); return; }
++      startGame(file, true);
++    });
++    function waitThen(fn) { const t = setInterval(() => { if (runtimeReady && persistenceReady) { clearInterval(t); fn(); } }, 200); }
+ 
++    /* ---------- save data (IDBFS at /persistent, as upstream) ---------- */
++    let persistenceSyncInFlight = false, persistenceSyncQueued = false;
+     function syncPersistentStorage(populate) {
+-      return new Promise((resolve, reject) => {
+-        Module.FS.syncfs(populate, error => error ? reject(error) : resolve());
+-      });
++      return new Promise((resolve, reject) => Module.FS.syncfs(populate, e => e ? reject(e) : resolve()));
+     }
+-
+     function requestPersistentStorageSync() {
+       if (!persistenceReady) return;
+-      if (persistenceSyncInFlight) {
+-        persistenceSyncQueued = true;
+-        return;
+-      }
+-
++      if (persistenceSyncInFlight) { persistenceSyncQueued = true; return; }
+       persistenceSyncInFlight = true;
+       Module.FS.syncfs(false, error => {
+         persistenceSyncInFlight = false;
+         if (error) console.error('[CTR Web] Failed to persist save data', error);
+-        if (persistenceSyncQueued) {
+-          persistenceSyncQueued = false;
+-          requestPersistentStorageSync();
+-        }
++        if (persistenceSyncQueued) { persistenceSyncQueued = false; requestPersistentStorageSync(); }
+       });
+     }
+-
+     function bytesToBase64(bytes) {
+-      let result = '';
+-      const chunkSize = 0x8000;
+-      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+-        result += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+-      }
+-      return btoa(result);
++      let s = '';
++      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
++      return btoa(s);
+     }
+-
+     function base64ToBytes(text) {
+-      const binary = atob(text);
+-      const bytes = new Uint8Array(binary.length);
+-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+-      return bytes;
++      const b = atob(text), out = new Uint8Array(b.length);
++      for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
++      return out;
+     }
+-
+-    function collectPersistentFiles(path, basePath, files) {
+-      const entries = Module.FS.readdir(path).filter(name => name !== '.' && name !== '..').sort();
+-      for (const name of entries) {
+-        const fullPath = `${path}/${name}`;
+-        const stat = Module.FS.stat(fullPath);
+-        if (Module.FS.isDir(stat.mode)) {
+-          collectPersistentFiles(fullPath, basePath, files);
+-        } else if (Module.FS.isFile(stat.mode)) {
+-          files.push({
+-            path: fullPath.slice(basePath.length + 1),
+-            data: bytesToBase64(Module.FS.readFile(fullPath, { encoding: 'binary' }))
+-          });
+-        }
++    function collectPersistentFiles(path, base, files) {
++      for (const name of Module.FS.readdir(path).filter(n => n !== '.' && n !== '..').sort()) {
++        const full = `${path}/${name}`, st = Module.FS.stat(full);
++        if (Module.FS.isDir(st.mode)) collectPersistentFiles(full, base, files);
++        else if (Module.FS.isFile(st.mode)) files.push({ path: full.slice(base.length + 1), data: bytesToBase64(Module.FS.readFile(full, { encoding: 'binary' })) });
+       }
+     }
+-
+     function clearPersistentDirectory(path) {
+-      const entries = Module.FS.readdir(path).filter(name => name !== '.' && name !== '..');
+-      for (const name of entries) {
+-        const fullPath = `${path}/${name}`;
+-        const stat = Module.FS.stat(fullPath);
+-        if (Module.FS.isDir(stat.mode)) {
+-          clearPersistentDirectory(fullPath);
+-          Module.FS.rmdir(fullPath);
+-        } else {
+-          Module.FS.unlink(fullPath);
+-        }
++      for (const name of Module.FS.readdir(path).filter(n => n !== '.' && n !== '..')) {
++        const full = `${path}/${name}`, st = Module.FS.stat(full);
++        if (Module.FS.isDir(st.mode)) { clearPersistentDirectory(full); Module.FS.rmdir(full); } else Module.FS.unlink(full);
+       }
+     }
+-
+-    function validateArchivePath(path) {
+-      if (!path || path.startsWith('/') || path.includes('\\')) return false;
+-      return path.split('/').every(part => part && part !== '.' && part !== '..');
+-    }
+-
+-    exportSaveButton.addEventListener('click', async () => {
+-      if (!persistenceReady) return;
++    const validArchivePath = p => p && !p.startsWith('/') && !p.includes('\\') && p.split('/').every(x => x && x !== '.' && x !== '..');
++    $('export-save').addEventListener('click', async () => {
+       try {
+         await syncPersistentStorage(false);
+         const files = [];
+         collectPersistentFiles('/persistent', '/persistent', files);
+-        const blob = new Blob([JSON.stringify({ format: saveArchiveFormat, files })], { type: 'application/json' });
+-        const url = URL.createObjectURL(blob);
+-        const link = document.createElement('a');
+-        link.href = url;
+-        link.download = 'ctr-high-octane-save.hosave';
+-        document.body.appendChild(link);
+-        link.click();
+-        link.remove();
++        const url = URL.createObjectURL(new Blob([JSON.stringify({ format: saveArchiveFormat, files })], { type: 'application/json' }));
++        const a = document.createElement('a');
++        a.href = url; a.download = 'ctr-turbocharged-web-save.hosave';
++        document.body.appendChild(a); a.click(); a.remove();
+         setTimeout(() => URL.revokeObjectURL(url), 0);
+-        statusText.textContent = `Exported ${files.length} persistent file${files.length === 1 ? '' : 's'}.`;
+-      } catch (error) {
+-        statusText.textContent = `Save export failed: ${error}`;
+-        console.error(error);
+-      }
++        setStatus(`Exported ${files.length} save file${files.length === 1 ? '' : 's'}.`);
++      } catch (e) { setStatus(`Save export failed: ${e}`, true); }
++    });
++    $('import-save').addEventListener('click', () => { if (persistenceReady && !gameStarted) $('import-save-file').click(); });
++    $('import-save-file').addEventListener('change', async () => {
++      const input = $('import-save-file');
++      if (!input.files.length) return;
++      try {
++        const archive = JSON.parse(await input.files[0].text());
++        if (!archive || archive.format !== saveArchiveFormat || !Array.isArray(archive.files)) throw new Error('not a CTR web save');
++        const files = archive.files.map(f => {
++          if (!f || typeof f.path !== 'string' || typeof f.data !== 'string' || !validArchivePath(f.path)) throw new Error('bad entry');
++          return { path: f.path, data: base64ToBytes(f.data) };
++        });
++        clearPersistentDirectory('/persistent');
++        for (const f of files) {
++          const slash = f.path.lastIndexOf('/');
++          if (slash >= 0) Module.FS.mkdirTree(`/persistent/${f.path.slice(0, slash)}`);
++          Module.FS.writeFile(`/persistent/${f.path}`, f.data);
++        }
++        await syncPersistentStorage(false);
++        setStatus(`Imported ${files.length} save file${files.length === 1 ? '' : 's'}.`);
++      } catch (e) { setStatus(`Save import failed: ${e.message || e}`, true); }
++      finally { input.value = ''; }
+     });
+ 
+-    importSaveButton.addEventListener('click', () => {
+-      if (persistenceReady && !gameStarted) importSaveInput.click();
++    /* ---------- canvas: biggest 16:9 box that fits ---------- */
++    function fitCanvas() {
++      const w = innerWidth, h = innerHeight;
++      let cw = w, ch = Math.round(w * 9 / 16);
++      if (ch > h) { ch = h; cw = Math.round(h * 16 / 9); }
++      canvas.style.width = `${cw}px`;
++      canvas.style.height = `${ch}px`;
++      layoutTouch();
++      const portrait = h > w && matchMedia('(pointer: coarse)').matches;
++      $('rotate').style.display = gameStarted && portrait ? 'flex' : 'none';
++    }
++    addEventListener('resize', fitCanvas);
++
++    /* ---------- touch controls: a virtual pad that presses the game's keyboard keys ---------- */
++    const KEY = { up: ['ArrowUp', 38], down: ['ArrowDown', 40], left: ['ArrowLeft', 37], right: ['ArrowRight', 39],
++      cross: ['KeyC', 67], circle: ['KeyV', 86], square: ['KeyX', 88], triangle: ['KeyZ', 90],
++      l1: ['ShiftLeft', 16], r1: ['ShiftRight', 16], start: ['Enter', 13], select: ['Space', 32] };
++    const held = new Set();
++    function press(name, down) {
++      if (down === held.has(name)) return;
++      if (down) held.add(name); else held.delete(name);
++      const [code, keyCode] = KEY[name];
++      const ev = new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, keyCode, which: keyCode, bubbles: true, cancelable: true,
++        location: code.endsWith('Right') ? 2 : code.endsWith('Left') && code.length > 5 && code !== 'ArrowLeft' ? 1 : 0 });
++      Object.defineProperty(ev, 'keyCode', { get: () => keyCode });
++      Object.defineProperty(ev, 'which', { get: () => keyCode });
++      window.dispatchEvent(ev);
++    }
++    const BUTTONS = [
++      { name: 'cross', label: '✕' }, { name: 'circle', label: '○' }, { name: 'square', label: '□' }, { name: 'triangle', label: '△' },
++      { name: 'r1', label: 'R1', bar: true }, { name: 'l1', label: 'L1', bar: true },
++      { name: 'start', label: '▶', bar: true }, { name: 'select', label: '❚❚', bar: true }];
++    const touchEl = $('touch');
++    for (const b of BUTTONS) {
++      b.el = document.createElement('div');
++      b.el.className = 'tc' + (b.bar ? ' bar' : '');
++      b.el.textContent = b.label;
++      touchEl.appendChild(b.el);
++    }
++    const stick = { x: 0, y: 0, r: 0 };
++    function layoutTouch() {
++      const w = innerWidth, h = innerHeight, u = h;
++      stick.r = 0.17 * u;
++      stick.x = 0.06 * u + stick.r + 0.04 * u + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sal')) || 0);
++      stick.y = h - 0.06 * u - stick.r;
++      const bx = w - 0.30 * u, by = h - 0.32 * u, off = 0.15 * u, br = 0.075 * u;
++      const pos = {
++        cross: [bx, by + off, br * 1.25], circle: [bx + off, by, br], square: [bx - off, by, br], triangle: [bx, by - off, br],
++        r1: [bx - off * 1.35, by + off * 1.15, br], l1: [stick.x + stick.r * 0.9, stick.y - stick.r * 1.45, br * 0.85],
++        start: [w * 0.5 + 0.08 * u, 0.07 * u, 0.045 * u], select: [w * 0.5 - 0.08 * u, 0.07 * u, 0.045 * u] };
++      for (const b of BUTTONS) {
++        const [x, y, r] = pos[b.name];
++        Object.assign(b, { x, y, r });
++        const wd = b.bar && (b.name === 'start' || b.name === 'select') ? r * 3 : (b.bar ? r * 2.6 : r * 2);
++        Object.assign(b.el.style, { left: `${x}px`, top: `${y}px`, width: `${wd}px`, height: `${b.bar ? r * 1.6 : r * 2}px`,
++          fontSize: `${r * (b.bar ? 0.75 : 1.0)}px` });
++      }
++      Object.assign($('stickBase').style, { left: `${stick.x}px`, top: `${stick.y}px`, width: `${stick.r * 2}px`, height: `${stick.r * 2}px` });
++      drawKnob(0, 0);
++    }
++    function drawKnob(dx, dy) {
++      const k = stick.r * 0.45;
++      Object.assign($('stickKnob').style, { left: `${stick.x + dx * stick.r}px`, top: `${stick.y + dy * stick.r}px`, width: `${k * 2}px`, height: `${k * 2}px` });
++    }
++    let touchOn = localStorage.getItem('ctr-web-touch');
++    touchOn = touchOn === null ? null : touchOn === '1';
++    function setTouch(on, save) {
++      touchOn = on;
++      touchEl.classList.toggle('on', on && gameStarted);
++      $('touchToggle').classList.toggle('on', on);
++      if (save) localStorage.setItem('ctr-web-touch', on ? '1' : '0');
++      if (!on) for (const n of [...held]) press(n, false);
++    }
++    const fingers = new Map();
++    let stickFinger = null;
++    function refreshTouch() {
++      const want = new Set();
++      let sdx = 0, sdy = 0, stickUsed = false;
++      for (const [id, f] of fingers) {
++        if (id === stickFinger) {
++          let dx = (f.x - stick.x) / stick.r, dy = (f.y - stick.y) / stick.r;
++          const len = Math.hypot(dx, dy);
++          if (len > 1) { dx /= len; dy /= len; }
++          sdx = dx; sdy = dy; stickUsed = true;
++          continue;
++        }
++        for (const b of BUTTONS) {
++          const reach = b.r * (b.bar ? 1.6 : 1.25);
++          if (Math.hypot(f.x - b.x, f.y - b.y) <= reach) want.add(b.name);
++        }
++      }
++      if (stickUsed) {
++        if (sdx < -0.4) want.add('left');
++        if (sdx > 0.4) want.add('right');
++        if (sdy < -0.55) want.add('up');
++        if (sdy > 0.55) want.add('down');
++      }
++      drawKnob(sdx, sdy);
++      for (const b of BUTTONS) b.el.classList.toggle('down', want.has(b.name));
++      for (const n of Object.keys(KEY)) press(n, want.has(n));
++    }
++    function onTouch(e) {
++      if (!gameStarted) return;
++      if (touchOn === null) setTouch(true, false);
++      if (!touchOn) return;
++      e.preventDefault();
++      for (const t of e.changedTouches) {
++        if (e.type === 'touchstart') {
++          const nearStick = Math.hypot(t.clientX - stick.x, t.clientY - stick.y) <= stick.r * 1.5 && stickFinger === null;
++          if (nearStick) stickFinger = t.identifier;
++          fingers.set(t.identifier, { x: t.clientX, y: t.clientY });
++        } else if (e.type === 'touchmove') {
++          if (fingers.has(t.identifier)) fingers.set(t.identifier, { x: t.clientX, y: t.clientY });
++        } else {
++          fingers.delete(t.identifier);
++          if (t.identifier === stickFinger) stickFinger = null;
++        }
++      }
++      refreshTouch();
++    }
++    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) $('stage').addEventListener(type, onTouch, { passive: false });
++    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) touchEl.addEventListener(type, onTouch, { passive: false });
++    $('touchToggle').addEventListener('click', () => setTouch(!touchOn, true));
++    $('fsBtn').addEventListener('click', () => {
++      if (document.fullscreenElement) document.exitFullscreen?.();
++      else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+     });
+ 
+-    importSaveInput.addEventListener('change', async () => {
+-      if (!persistenceReady || gameStarted || !importSaveInput.files.length) return;
++
++    /* ---------- disc from GitHub releases (like Play-1 / Play-2) ---------- */
++    const DEFAULT_PROXY = 'https://p1relay.shlawgisnot90.workers.dev/?url={url}';
++    const gh = {
++      get token() { return localStorage.getItem('ctr-web-gh-token') || ''; },
++      get proxy() { const v = localStorage.getItem('ctr-web-gh-proxy'); return v === null ? DEFAULT_PROXY : v; },
++    };
++    $('ghRepo').value = localStorage.getItem('ctr-web-gh-repo') || '';
++    $('ghToken').value = gh.token;
++    $('ghProxy').value = gh.proxy;
++    $('ghToken').addEventListener('change', () => localStorage.setItem('ctr-web-gh-token', $('ghToken').value.trim()));
++    $('ghProxy').addEventListener('change', () => localStorage.setItem('ctr-web-gh-proxy', $('ghProxy').value.trim()));
++    $('ghProxyReset').addEventListener('click', () => { localStorage.removeItem('ctr-web-gh-proxy'); $('ghProxy').value = DEFAULT_PROXY; });
++    const ghAuth = () => gh.token ? { Authorization: `Bearer ${gh.token}` } : {};
++    const mb = n => `${(n / 1048576).toFixed(0)} MB`;
++    function parseRepo(text) {
++      const t = text.trim().replace(/\.git$/, '');
++      const m = /github\.com\/([^/\s]+)\/([^/\s#?]+)/i.exec(t) || /^([\w.-]+)\/([\w.-]+)$/.exec(t);
++      return m ? `${m[1]}/${m[2]}` : null;
++    }
++    function proxyUrl(target) {
++      const p = gh.proxy;
++      if (p.includes('{url}')) return p.replace('{url}', encodeURIComponent(target));
++      return `${p}${p.includes('?') ? '&' : '?'}url=${encodeURIComponent(target)}`;
++    }
++    function looksLikeDisc(a) {
++      const n = a.name.toLowerCase();
++      if (n.endsWith('.bin')) return a.size % DISC_SECTOR === 0 && a.size > 300 * 1048576;
++      if (n.endsWith('.zip')) return a.size > 150 * 1048576;
++      return false;
++    }
++    async function ghSearch() {
++      const repo = parseRepo($('ghRepo').value);
++      const msg = $('ghMsg'), list = $('ghList');
++      list.textContent = '';
++      if (!repo) { msg.textContent = 'Type a repo like owner/repo.'; return; }
++      localStorage.setItem('ctr-web-gh-repo', repo);
++      msg.textContent = `Reading releases of ${repo}…`;
++      const found = [];
+       try {
+-        const archive = JSON.parse(await importSaveInput.files[0].text());
+-        if (!archive || archive.format !== saveArchiveFormat || !Array.isArray(archive.files)) {
+-          throw new Error('Unsupported save archive');
++        for (let page = 1; page <= 5; page++) {
++          const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`, { headers: { Accept: 'application/vnd.github+json', ...ghAuth() } });
++          if (res.status === 404) throw new Error(gh.token ? 'repo not found' : 'repo not found (private? add a token in GitHub settings)');
++          if (res.status === 403 || res.status === 429) throw new Error('GitHub rate limit reached, try later or add a token');
++          if (!res.ok) throw new Error(`HTTP ${res.status}`);
++          const rels = await res.json();
++          for (const r of rels) for (const a of r.assets || []) if (looksLikeDisc(a)) found.push({ ...a, tag: r.tag_name || r.name || '' });
++          if (rels.length < 100) break;
+         }
+-
+-        const files = archive.files.map(file => {
+-          if (!file || typeof file.path !== 'string' || typeof file.data !== 'string' || !validateArchivePath(file.path)) {
+-            throw new Error('Invalid save archive entry');
+-          }
+-          return { path: file.path, data: base64ToBytes(file.data) };
++      } catch (e) { msg.textContent = `Could not read the releases: ${e.message}`; return; }
++      if (!found.length) { msg.textContent = `No CTR disc found in the releases of ${repo} (looking for a raw .bin of whole 2352-byte sectors, or a .zip).`; return; }
++      msg.textContent = `${found.length} file${found.length === 1 ? '' : 's'} found. Install keeps the disc in this browser and starts the game.`;
++      for (const a of found) {
++        const li = document.createElement('li');
++        li.innerHTML = '<div class="top"><span class="name"></span><button class="primary">Install</button></div><div class="bar" hidden><div></div></div><div class="msg" hidden></div>';
++        li.querySelector('.name').textContent = `${a.name} · ${mb(a.size)}${a.tag ? ` · ${a.tag}` : ''}`;
++        li.querySelector('button').addEventListener('click', () => ghInstall(a, li));
++        list.appendChild(li);
++      }
++    }
++    $('ghSearch').addEventListener('click', ghSearch);
++    $('ghRepo').addEventListener('keydown', e => { if (e.key === 'Enter') ghSearch(); });
++
++    async function readBody(res, expected, onProgress) {
++      const reader = res.body.getReader();
++      let parts = [], pending = [], pendingSize = 0, got = 0;
++      for (;;) {
++        const { done, value } = await reader.read();
++        if (done) break;
++        pending.push(value); pendingSize += value.length; got += value.length;
++        if (pendingSize >= 8 * 1048576) { parts.push(new Blob(pending)); pending = []; pendingSize = 0; }
++        onProgress(got);
++      }
++      if (pending.length) parts.push(new Blob(pending));
++      const blob = new Blob(parts);
++      if (expected && blob.size < expected * 0.99) throw new Error('The download ended early. Try again.');
++      return blob;
++    }
++    async function downloadAsset(a, onProgress) {
++      const attempts = [];
++      if (gh.proxy) {
++        if (gh.token && a.url) attempts.push({ via: 'proxy', url: proxyUrl(a.url), headers: { Accept: 'application/octet-stream', ...ghAuth() } });
++        attempts.push({ via: 'proxy', url: proxyUrl(a.browser_download_url), headers: {} });
++      }
++      attempts.push({ via: 'direct', url: a.url, headers: { Accept: 'application/octet-stream', ...ghAuth() } });
++      const fails = [];
++      for (const at of attempts) {
++        try {
++          const res = await fetch(at.url, { headers: at.headers });
++          if (!res.ok) { fails.push(`${at.via}: HTTP ${res.status}`); continue; }
++          return await readBody(res, a.size, onProgress);
++        } catch (e) { fails.push(`${at.via}: ${e.message || 'network error'}`); }
++      }
++      const err = new Error(gh.proxy ? `Download failed (${fails.join(', ')}). Check the proxy in GitHub settings, or download the file yourself and choose it above.`
++        : 'GitHub blocks direct downloads from web pages. Set a download proxy in GitHub settings, or download the file yourself and choose it above.');
++      err.manual = true;
++      throw err;
++    }
++    /* the disc out of a .zip: the biggest .bin entry (stored or deflated) */
++    async function discFromZip(zip) {
++      const tail = new DataView(await zip.slice(Math.max(0, zip.size - 65557)).arrayBuffer());
++      let eocd = -1;
++      for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
++      if (eocd < 0) throw new Error('not a zip file');
++      let cdSize = tail.getUint32(eocd + 12, true), cdOff = tail.getUint32(eocd + 16, true), count = tail.getUint16(eocd + 10, true);
++      const cd = new DataView(await zip.slice(cdOff, cdOff + cdSize).arrayBuffer());
++      let best = null;
++      for (let p = 0, k = 0; k < count && p + 46 <= cd.byteLength; k++) {
++        const method = cd.getUint16(p + 10, true), csize = cd.getUint32(p + 20, true), usize = cd.getUint32(p + 24, true);
++        const nlen = cd.getUint16(p + 28, true), elen = cd.getUint16(p + 30, true), clen = cd.getUint16(p + 32, true), off = cd.getUint32(p + 42, true);
++        const name = new TextDecoder().decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nlen));
++        if (/\.bin$/i.test(name) && usize % DISC_SECTOR === 0 && (!best || usize > best.usize)) best = { name, method, csize, usize, off };
++        p += 46 + nlen + elen + clen;
++      }
++      if (!best) throw new Error('no .bin disc image inside the zip');
++      const lh = new DataView(await zip.slice(best.off, best.off + 30).arrayBuffer());
++      const start = best.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
++      const data = zip.slice(start, start + best.csize);
++      if (best.method === 0) return data;
++      if (best.method !== 8) throw new Error('unsupported zip compression (use a normal .zip)');
++      return await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
++    }
++    let ghBusy = false;
++    async function ghInstall(a, li) {
++      if (ghBusy || gameStarted) return;
++      ghBusy = true;
++      const bar = li.querySelector('.bar'), fill = bar.firstElementChild, msg = li.querySelector('.msg');
++      bar.hidden = false; msg.hidden = false; msg.classList.remove('err');
++      const t0 = performance.now();
++      try {
++        await navigator.storage?.persist?.().catch(() => {});
++        let blob = await downloadAsset(a, got => {
++          fill.style.width = `${Math.round(got / a.size * 100)}%`;
++          const s = (performance.now() - t0) / 1000, rate = got / Math.max(s, 0.1);
++          msg.textContent = `Downloading ${mb(got)} of ${mb(a.size)} (${(rate / 1048576).toFixed(1)} MB/s)`;
+         });
++        if (/\.zip$/i.test(a.name)) { msg.textContent = 'Unpacking the zip…'; blob = await discFromZip(blob); }
++        const problem = checkDisc(blob);
++        if (problem) throw new Error(problem);
++        msg.textContent = 'Saving the disc in this browser…';
++        try { await discPut(blob); } catch (e) { console.warn('[CTR Web] could not store the disc', e); }
++        msg.textContent = 'Done. Starting…';
++        showSaved(blob);
++        if (!runtimeReady || !persistenceReady) waitThen(() => startGame(blob, false)); else startGame(blob, false);
++      } catch (e) {
++        msg.classList.add('err');
++        msg.textContent = e.message || String(e);
++        if (e.manual && a.browser_download_url) {
++          const link = document.createElement('a');
++          link.href = a.browser_download_url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = ' Download it yourself';
++          msg.appendChild(link);
++        }
++      } finally { ghBusy = false; }
++    }
+ 
+-        clearPersistentDirectory('/persistent');
+-        for (const file of files) {
+-          const slash = file.path.lastIndexOf('/');
+-          if (slash >= 0) Module.FS.mkdirTree(`/persistent/${file.path.slice(0, slash)}`);
+-          Module.FS.writeFile(`/persistent/${file.path}`, file.data);
++
++    /* ---------- graphics: Light mode for Chromebooks ---------- */
++    const lowEnd = /CrOS/.test(navigator.userAgent) || (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
++      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
++    $('gfx').value = localStorage.getItem('ctr-web-gfx') || 'auto';
++    const gfxMode = () => $('gfx').value === 'auto' ? (lowEnd ? 'light' : 'full') : $('gfx').value;
++    function showGfx() {
++      $('gfxNote').textContent = $('gfx').value === 'auto' ? `(${lowEnd ? 'Light: this looks like a Chromebook or low-end device' : 'Full'})` : '';
++    }
++    $('gfx').addEventListener('change', () => { localStorage.setItem('ctr-web-gfx', $('gfx').value); showGfx(); });
++    showGfx();
++    // Light: 854x480 picture, 30 fps, no anti-aliasing, normal level of detail, smaller disc cache
++    const LIGHT_CONFIG = { frame_rate: '30', anti_aliasing: '0', max_lod: '0' };
++    function applyGfx() {
++      const light = gfxMode() === 'light';
++      Module.ctrRenderWidth = light ? 854 : 1280;
++      Module.ctrRenderHeight = light ? 480 : 720;
++      Module.ctrDiscCache = { chunks: new Map(), size: 1 << 20, max: light ? 32 : 64 };
++      if (!light) return;
++      const path = '/persistent/config.ini';
++      let lines = [];
++      try { lines = new TextDecoder().decode(Module.FS.readFile(path)).split('\n').filter(l => l.trim()); } catch (e) {}
++      const keys = new Set(Object.keys(LIGHT_CONFIG));
++      lines = lines.filter(l => !keys.has(l.split('=')[0].trim()) && l.split('=')[0].trim() !== '60fps');
++      for (const [k, v] of Object.entries(LIGHT_CONFIG)) lines.push(`${k}=${v}`);
++      try { Module.FS.writeFile(path, lines.join('\n') + '\n'); } catch (e) { console.warn('[CTR Web] could not write config', e); }
++    }
++
++    /* ---------- start ---------- */
++    async function startGame(blob, fresh) {
++      if (gameStarted || !blob) return;
++      gameStarted = true;
++      updateButtons();
++      try {
++        if (fresh && $('remember').checked) {
++          setStatus('Remembering the disc in this browser…');
++          try { await discPut(blob); } catch (e) { console.warn('[CTR Web] could not store the disc', e); }
+         }
+-        await syncPersistentStorage(false);
+-        statusText.textContent = `Imported ${files.length} persistent file${files.length === 1 ? '' : 's'}.`;
++        // the disc stays a Blob; the game reads it on demand (see native_disc_image.c)
++        applyGfx();
++        Module.ctrDisc = blob;
++        Module.FS.mkdirTree('/assets');
++        if (!Module.FS.analyzePath('/assets/ctr-u.bin').exists) Module.FS.writeFile('/assets/ctr-u.bin', new Uint8Array(0));
++        setStatus('Starting…');
++        $('start').hidden = true;
++        $('hud').classList.add('on');
++        setTouch(touchOn === null ? matchMedia('(pointer: coarse)').matches : touchOn, false);
++        fitCanvas();
++        canvas.focus();
++        Module.callMain([]);
+       } catch (error) {
+-        statusText.textContent = `Save import failed: ${error}`;
++        gameStarted = false;
++        $('start').hidden = false;
++        updateButtons();
++        setStatus(`Failed to start: ${error}`, true);
+         console.error(error);
+-      } finally {
+-        importSaveInput.value = '';
+       }
+-    });
++    }
+ 
+     var Module = {
+       canvas,
+       print: console.log,
+       printErr: console.error,
+       ctrSyncPersistentStorage: requestPersistentStorageSync,
++      setStatus(text) {
++        const m = /\((\d+(?:\.\d+)?)\/(\d+)\)/.exec(text || '');
++        if (m) { setBar(+m[1] / +m[2]); setStatus(`Downloading the game engine… ${Math.round(+m[1] / +m[2] * 100)}%`); }
++      },
+       async onRuntimeInitialized() {
+         runtimeReady = true;
+-        statusText.textContent = 'Loading save data from browser storage...';
++        setBar(1);
++        setStatus('Loading save data…');
+         try {
+           Module.FS.mkdirTree('/persistent');
+           Module.FS.mount(IDBFS, { autoPersist: true }, '/persistent');
+           await syncPersistentStorage(true);
+           persistenceReady = true;
+-          statusText.textContent = 'Select your NTSC-U ctr-u.bin. highoctane.key is optional for online leaderboards.';
++          setStatus(savedDisc ? 'Ready. Press Play.' : 'Ready. Choose your NTSC-U CTR disc image (ctr-u.bin).');
+         } catch (error) {
+-          statusText.textContent = `Browser save storage unavailable: ${error}`;
+-          console.error(error);
++          persistenceReady = true;
++          setStatus(`Saves will not be kept (browser storage unavailable: ${error}). Choose your disc to play.`, true);
+         }
+-        updatePlayState();
++        updateButtons();
+       }
+     };
+-
+-    playButton.addEventListener('click', async () => {
+-      if (!runtimeReady || gameStarted || !discInput.files.length) return;
+-
+-      gameStarted = true;
+-      updatePlayState();
+-      const disc = discInput.files[0];
+-      statusText.textContent = `Reading ${disc.name} (${(disc.size / 1024 / 1024).toFixed(1)} MiB)...`;
+-
+-      try {
+-        const bytes = new Uint8Array(await disc.arrayBuffer());
+-        Module.FS.createDataFile('/assets', 'ctr-u.bin', bytes, true, false, true);
+-
+-        if (accountKeyInput.files.length) {
+-          const keyBytes = new Uint8Array(await accountKeyInput.files[0].arrayBuffer());
+-          if (Module.FS.analyzePath('/highoctane.key').exists) Module.FS.unlink('/highoctane.key');
+-          Module.FS.createDataFile('/', 'highoctane.key', keyBytes, true, false, true);
+-        }
+-
+-        statusText.textContent = 'Starting game...';
+-        canvas.focus();
+-        Module.callMain([]);
+-      } catch (error) {
+-        gameStarted = false;
+-        updatePlayState();
+-        statusText.textContent = `Failed to start: ${error}`;
+-        console.error(error);
+-      }
+-    });
++    addEventListener('keydown', e => { if (gameStarted && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); });
++    addEventListener('gamepadconnected', () => { if (gameStarted && touchOn === null) setTouch(false, false); });
++    fitCanvas();
+   </script>
+ 
+   {{{ SCRIPT }}}

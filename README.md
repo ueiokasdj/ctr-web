@@ -1,0 +1,56 @@
+# CTR Turbocharged (web)
+
+Crash Team Racing: Turbocharged in the browser. This is the CTR Android app (the
+[CTR-Turbocharged-VR](https://github.com/SgtBilko76/CTR-Turbocharged-VR) source with our phone/TV patch)
+compiled to WebAssembly with Emscripten.
+
+**Play:** https://ueiokasdj.github.io/ctr-web/ (after GitHub Pages is on, see below)
+
+**No game data is included.** You need your own NTSC-U (USA) disc image as one raw `ctr-u.bin`
+(about 578 MB). The page asks for it the first time and can keep it in the browser.
+
+## What the page does
+
+- **Your disc, three ways:** choose the file from your device, or load it from a GitHub release
+  (paste `owner/repo`; the page lists release files that look like the CTR disc: a raw `.bin`, or a `.zip`
+  with the `.bin` inside, unpacked in the browser). Like Play!, GitHub downloads go through a small
+  download proxy (GitHub's file host blocks direct downloads from web pages); the default is the same proxy
+  Play! uses, and you can change it under *GitHub settings*. A token there allows private repos.
+- **Remembered disc:** the disc is kept in the browser (IndexedDB), so next time it is just **Play**.
+- **Low memory:** the game reads the disc on demand in 1 MB pieces (a small cache of 32-64 MB),
+  so the 600 MB image never has to fit in memory.
+- **Graphics: Auto / Light / Full.** Auto picks Light on Chromebooks and low-end devices
+  (ChromeOS, 4 GB RAM or less, or 4 CPU cores or fewer). Light renders at 854x480, 30 fps,
+  no anti-aliasing and normal level of detail. Full is 1280x720 with the game's own settings.
+- **Controls:** any gamepad; keyboard (arrows steer, C = Cross, V = Circle, X = Square, Z = Triangle,
+  Right Shift = R1, Left Shift = L1, Enter = Start, Space = Select); touch controls with the same layout
+  as the Android app (stick left, buttons right, L1 above the stick, Select/Start at the top). The 🎮
+  button top right turns touch controls on and off; ⛶ is fullscreen.
+- **Saves:** kept in the browser; *Save data* exports or imports them.
+
+What the Android app has that the web can't: the TV mode (a browser page can't run a server
+for other devices), and the Quest VR view.
+
+## Build
+
+Every push to `main` builds with GitHub Actions (`.github/workflows/build.yml`) and publishes the site
+to the `gh-pages` branch. Turn on Pages once: **Settings → Pages → Source: Deploy from a branch →
+`gh-pages` / root**.
+
+Local build (needs [emsdk](https://emscripten.org) with the version in `EMSDK_VERSION`, cmake, ninja):
+
+```
+./build.sh site            # then: python3 -m http.server -d site 8000
+```
+
+`build.sh` fetches the upstream source at `UPSTREAM_COMMIT` and applies `patches/`:
+
+- `0001-android-phone-tv.patch`: the Android phone/Quest TV-mode patch (same as the Android app).
+- `0002-web.patch`: the web port: the page (`web/shell.html`), disc reads from the page's Blob on demand
+  (`platform/native_disc_image.c`, Asyncify), render size chosen by the page (`main.c`),
+  the native 3D renderer turned on for WebGL 2, a bigger Asyncify stack.
+
+## Licence
+
+GPL-3.0 (see `LICENSE`), like the upstream source. Crash Team Racing is a trademark of its owners; this
+project contains none of the game's data.
