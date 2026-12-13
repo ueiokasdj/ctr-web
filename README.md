@@ -21,7 +21,9 @@ compiled to WebAssembly with Emscripten.
   so the 600 MB image never has to fit in memory.
 - **Graphics: Auto / Light / Full.** Auto picks Light on Chromebooks and low-end devices
   (ChromeOS, 4 GB RAM or less, or 4 CPU cores or fewer). Light renders at 854x480, 30 fps,
-  no anti-aliasing and normal level of detail. Full is 1280x720 with the game's own settings.
+  no anti-aliasing and normal level of detail, and skips the first-run "experience" picker (its presets
+  turn 60 fps back on). Full is 1280x720 with the game's own settings. The canvas keeps its render size and
+  is only scaled up on screen, so a big or high-DPI screen costs no extra GPU time.
 - **Controls:** any gamepad; keyboard (arrows steer, C = Cross, V = Circle, X = Square, Z = Triangle,
   Right Shift = R1, Left Shift = L1, Enter = Start, Space = Select); touch controls with the same layout
   as the Android app (stick left, buttons right, L1 above the stick, Select/Start at the top). The 🎮
@@ -48,7 +50,8 @@ Local build (needs [emsdk](https://emscripten.org) with the version in `EMSDK_VE
 - `0001-android-phone-tv.patch`: the Android phone/Quest TV-mode patch (same as the Android app).
 - `0002-web.patch`: the web port: the page (`web/shell.html`), disc reads from the page's Blob on demand
   (`platform/native_disc_image.c`, Asyncify), render size chosen by the page (`main.c`),
-  the native 3D renderer turned on for WebGL 2, a bigger Asyncify stack.
+  a fixed-size canvas (no resizing to the screen's pixels), the native 3D renderer turned on for WebGL 2,
+  a bigger Asyncify stack.
 
 ## Licence
 

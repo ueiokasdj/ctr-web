@@ -186,11 +186,31 @@ index f992311..2158b0e 100644
  	return (offset <= (u64)INT64_MAX) && (SDL_SeekIO(s_nativeDiscImageFile, (Sint64)offset, SDL_IO_SEEK_SET) >= 0) &&
  	       (SDL_ReadIO(s_nativeDiscImageFile, dst, byteCount) == byteCount);
  #endif
+diff --git a/platform/renderer/native_renderer_device.c b/platform/renderer/native_renderer_device.c
+index d92821a..cf0368b 100644
+--- a/platform/renderer/native_renderer_device.c
++++ b/platform/renderer/native_renderer_device.c
+@@ -50,8 +50,14 @@ global_variable b32 s_gpuTimerActive;
+ #endif
+ internal int NativeRenderer_InitialiseGLContext(char *windowName, int fullscreen)
+ {
++#if defined(__EMSCRIPTEN__)
++	/* Web: the canvas keeps the render size the page chose; CSS scales it to
++	 * the screen, so a big or high-DPI screen doesn't cost more GPU time. */
++	SDL_WindowFlags windowFlags = SDL_WINDOW_OPENGL;
++#else
+ 	SDL_WindowFlags windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+-#ifndef __vita__
++#endif
++#if !defined(__vita__) && !defined(__EMSCRIPTEN__)
+ 	windowFlags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+ #endif
+ 
 diff --git a/web/shell.html b/web/shell.html
-index 631858f..06df496 100644
+index 631858f..77350ad 100644
 --- a/web/shell.html
 +++ b/web/shell.html
-@@ -2,304 +2,688 @@
+@@ -2,304 +2,707 @@
  <html lang="en">
  <head>
    <meta charset="utf-8">
@@ -677,8 +697,12 @@ index 631858f..06df496 100644
 -    importSaveButton.addEventListener('click', () => {
 -      if (persistenceReady && !gameStarted) importSaveInput.click();
 +    /* ---------- canvas: biggest 16:9 box that fits ---------- */
++    // SDL takes the canvas's CSS size as the window size, so CSS scaling starts only
++    // once the game has made its window at the render size the page chose.
++    let canvasScaled = false;
 +    function fitCanvas() {
 +      const w = innerWidth, h = innerHeight;
++      if (!canvasScaled) { layoutTouch(); return; }
 +      let cw = w, ch = Math.round(w * 9 / 16);
 +      if (ch > h) { ch = h; cw = Math.round(h * 16 / 9); }
 +      canvas.style.width = `${cw}px`;
@@ -693,10 +717,19 @@ index 631858f..06df496 100644
 +    const KEY = { up: ['ArrowUp', 38], down: ['ArrowDown', 40], left: ['ArrowLeft', 37], right: ['ArrowRight', 39],
 +      cross: ['KeyC', 67], circle: ['KeyV', 86], square: ['KeyX', 88], triangle: ['KeyZ', 90],
 +      l1: ['ShiftLeft', 16], r1: ['ShiftRight', 16], start: ['Enter', 13], select: ['Space', 32] };
-+    const held = new Set();
++    const held = new Set(), downAt = {}, upTimer = {};
 +    function press(name, down) {
 +      if (down === held.has(name)) return;
-+      if (down) held.add(name); else held.delete(name);
++      if (down) { held.add(name); clearTimeout(upTimer[name]); downAt[name] = performance.now(); }
++      else {
++        held.delete(name);
++        // a quick tap still lasts a few frames, so the game sees it
++        const left = 90 - (performance.now() - (downAt[name] || 0));
++        if (left > 0) { upTimer[name] = setTimeout(() => { if (!held.has(name)) sendKey(name, false); }, left); return; }
++      }
++      sendKey(name, down);
++    }
++    function sendKey(name, down) {
 +      const [code, keyCode] = KEY[name];
 +      const ev = new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, keyCode, which: keyCode, bubbles: true, cancelable: true,
 +        location: code.endsWith('Right') ? 2 : code.endsWith('Left') && code.length > 5 && code !== 'ArrowLeft' ? 1 : 0 });
@@ -986,8 +1019,8 @@ index 631858f..06df496 100644
 +    }
 +    $('gfx').addEventListener('change', () => { localStorage.setItem('ctr-web-gfx', $('gfx').value); showGfx(); });
 +    showGfx();
-+    // Light: 854x480 picture, 30 fps, no anti-aliasing, normal level of detail, smaller disc cache
-+    const LIGHT_CONFIG = { frame_rate: '30', anti_aliasing: '0', max_lod: '0' };
++    // Light: 854x480 picture, 30 fps, no anti-aliasing, normal level of detail, smaller disc cache, no preset picker
++    const LIGHT_CONFIG = { frame_rate: '30', anti_aliasing: '0', max_lod: '0', preset_seen: '1' }; // preset_seen: skip the experience picker (its presets turn 60 fps back on)
 +    function applyGfx() {
 +      const light = gfxMode() === 'light';
 +      Module.ctrRenderWidth = light ? 854 : 1280;
@@ -1024,8 +1057,14 @@ index 631858f..06df496 100644
 +        $('start').hidden = true;
 +        $('hud').classList.add('on');
 +        setTouch(touchOn === null ? matchMedia('(pointer: coarse)').matches : touchOn, false);
++        canvas.style.width = canvas.style.height = '';
++        canvas.width = 2; canvas.height = 2; // SDL sets the real size when the game makes its window
 +        fitCanvas();
 +        canvas.focus();
++        const waitWindow = setInterval(() => {
++          if (canvas.width === Module.ctrRenderWidth && canvas.height === Module.ctrRenderHeight) { clearInterval(waitWindow); canvasScaled = true; fitCanvas(); }
++        }, 50);
++        setTimeout(() => { if (!canvasScaled) { clearInterval(waitWindow); canvasScaled = true; fitCanvas(); } }, 60000);
 +        Module.callMain([]);
        } catch (error) {
 -        statusText.textContent = `Save import failed: ${error}`;
