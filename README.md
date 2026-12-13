@@ -4,7 +4,8 @@ Crash Team Racing: Turbocharged in the browser. This is the CTR Android app (the
 [CTR-Turbocharged-VR](https://github.com/SgtBilko76/CTR-Turbocharged-VR) source with our phone/TV patch)
 compiled to WebAssembly with Emscripten.
 
-**Play:** https://ueiokasdj.github.io/ctr-web/ (after GitHub Pages is on, see below)
+**Play:** open the repo in the chat's 🏎️ CTR Turbocharged button (it fetches `index.html` and the game files
+straight from this repo), or serve the repo folder with any static web server.
 
 **No game data is included.** You need your own NTSC-U (USA) disc image as one raw `ctr-u.bin`
 (about 578 MB). The page asks for it the first time and can keep it in the browser.
@@ -35,9 +36,9 @@ for other devices), and the Quest VR view.
 
 ## Build
 
-Every push to `main` builds with GitHub Actions (`.github/workflows/build.yml`) and publishes the site
-to the `gh-pages` branch. Turn on Pages once: **Settings → Pages → Source: Deploy from a branch →
-`gh-pages` / root**.
+A push to `main` that changes `patches/`, `build.sh`, `UPSTREAM_COMMIT` or `EMSDK_VERSION` builds with
+GitHub Actions (`.github/workflows/build.yml`) and commits the result to the top of the repo:
+`index.html`, `ctr-native.js`, `ctr-native.wasm`, `ctr-native.data`, plus licence files. No GitHub Pages.
 
 Local build (needs [emsdk](https://emscripten.org) with the version in `EMSDK_VERSION`, cmake, ninja):
 

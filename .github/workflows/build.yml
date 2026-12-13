@@ -1,12 +1,15 @@
-name: Build and publish
+name: Build
+# Builds the web version and commits it to the top of this repo (index.html, ctr-native.js/.wasm/.data),
+# so the chat (or any GitHub loader) can fetch the game straight from the repo.
 on:
   push:
     branches: [main]
+    paths: [patches/**, build.sh, UPSTREAM_COMMIT, EMSDK_VERSION, .github/workflows/build.yml]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: pages
+  group: build
   cancel-in-progress: true
 jobs:
   build:
@@ -22,13 +25,14 @@ jobs:
       - name: Build
         run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          ./build.sh site
-      - name: Publish to the gh-pages branch
+          CTR_SRC="$RUNNER_TEMP/src" CTR_BUILD="$RUNNER_TEMP/web" ./build.sh "$RUNNER_TEMP/site"
+      - name: Commit the build to the repo
         run: |
-          cd site
-          git init -q -b gh-pages
+          rm -rf licenses assets
+          cp -r "$RUNNER_TEMP/site/." .
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Web build of ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Web build of ${GITHUB_SHA::7} [skip ci]"
+          git push
