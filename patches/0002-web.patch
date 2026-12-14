@@ -674,10 +674,10 @@ index 0000000..f50ce27
 +    isUnifiedPlanSupported:${this.isUnifiedPlanSupported()}`}constructor(){this.isIOS="undefined"!=typeof navigator&&["iPad","iPhone","iPod"].includes(navigator.platform),this.supportedBrowsers=["firefox","chrome","safari"],this.minFirefoxVersion=59,this.minChromeVersion=72,this.minSafariVersion=605}},ew=e=>!e||/^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/.test(e),eE=()=>Math.random().toString(36).slice(2),eD={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}],sdpSemantics:"unified-plan"},ex=new class extends n{noop(){}blobToArrayBuffer(e,t){let n=new FileReader;return n.onload=function(e){e.target&&t(e.target.result)},n.readAsArrayBuffer(e),n}binaryStringToArrayBuffer(e){let t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=255&e.charCodeAt(n);return t.buffer}isSecure(){return"https:"===location.protocol}constructor(...e){super(...e),this.CLOUD_HOST="0.peerjs.com",this.CLOUD_PORT=443,this.chunkedBrowsers={Chrome:1,chrome:1},this.defaultConfig=eD,this.browser=eP.getBrowser(),this.browserVersion=eP.getVersion(),this.pack=o,this.unpack=i,this.supports=function(){let e;let t={browser:eP.isBrowserSupported(),webRTC:eP.isWebRTCSupported(),audioVideo:!1,data:!1,binaryBlob:!1,reliable:!1};if(!t.webRTC)return t;try{let n;e=new RTCPeerConnection(eD),t.audioVideo=!0;try{n=e.createDataChannel("_PEERJSTEST",{ordered:!0}),t.data=!0,t.reliable=!!n.ordered;try{n.binaryType="blob",t.binaryBlob=!eP.isIOS}catch(e){}}catch(e){}finally{n&&n.close()}}catch(e){}finally{e&&e.close()}return t}(),this.validateId=ew,this.randomToken=eE}};(_=P||(P={}))[_.Disabled=0]="Disabled",_[_.Errors=1]="Errors",_[_.Warnings=2]="Warnings",_[_.All=3]="All";var eI=new class{get logLevel(){return this._logLevel}set logLevel(e){this._logLevel=e}log(...e){this._logLevel>=3&&this._print(3,...e)}warn(...e){this._logLevel>=2&&this._print(2,...e)}error(...e){this._logLevel>=1&&this._print(1,...e)}setLogFunction(e){this._print=e}_print(e,...t){let n=["PeerJS: ",...t];for(let e in n)n[e]instanceof Error&&(n[e]="("+n[e].name+") "+n[e].message);e>=3?console.log(...n):e>=2?console.warn("WARNING",...n):e>=1&&console.error("ERROR",...n)}constructor(){this._logLevel=0}},eM={},eO=Object.prototype.hasOwnProperty,ej="~";function eL(){}function eA(e,t,n){this.fn=e,this.context=t,this.once=n||!1}function eB(e,t,n,r,i){if("function"!=typeof n)throw TypeError("The listener must be a function");var o=new eA(n,r||e,i),s=ej?ej+t:t;return e._events[s]?e._events[s].fn?e._events[s]=[e._events[s],o]:e._events[s].push(o):(e._events[s]=o,e._eventsCount++),e}function eF(e,t){0==--e._eventsCount?e._events=new eL:delete e._events[t]}function eU(){this._events=new eL,this._eventsCount=0}Object.create&&(eL.prototype=Object.create(null),new eL().__proto__||(ej=!1)),eU.prototype.eventNames=function(){var e,t,n=[];if(0===this._eventsCount)return n;for(t in e=this._events)eO.call(e,t)&&n.push(ej?t.slice(1):t);return Object.getOwnPropertySymbols?n.concat(Object.getOwnPropertySymbols(e)):n},eU.prototype.listeners=function(e){var t=ej?ej+e:e,n=this._events[t];if(!n)return[];if(n.fn)return[n.fn];for(var r=0,i=n.length,o=Array(i);r<i;r++)o[r]=n[r].fn;return o},eU.prototype.listenerCount=function(e){var t=ej?ej+e:e,n=this._events[t];return n?n.fn?1:n.length:0},eU.prototype.emit=function(e,t,n,r,i,o){var s=ej?ej+e:e;if(!this._events[s])return!1;var a,c,l=this._events[s],p=arguments.length;if(l.fn){switch(l.once&&this.removeListener(e,l.fn,void 0,!0),p){case 1:return l.fn.call(l.context),!0;case 2:return l.fn.call(l.context,t),!0;case 3:return l.fn.call(l.context,t,n),!0;case 4:return l.fn.call(l.context,t,n,r),!0;case 5:return l.fn.call(l.context,t,n,r,i),!0;case 6:return l.fn.call(l.context,t,n,r,i,o),!0}for(c=1,a=Array(p-1);c<p;c++)a[c-1]=arguments[c];l.fn.apply(l.context,a)}else{var d,h=l.length;for(c=0;c<h;c++)switch(l[c].once&&this.removeListener(e,l[c].fn,void 0,!0),p){case 1:l[c].fn.call(l[c].context);break;case 2:l[c].fn.call(l[c].context,t);break;case 3:l[c].fn.call(l[c].context,t,n);break;case 4:l[c].fn.call(l[c].context,t,n,r);break;default:if(!a)for(d=1,a=Array(p-1);d<p;d++)a[d-1]=arguments[d];l[c].fn.apply(l[c].context,a)}}return!0},eU.prototype.on=function(e,t,n){return eB(this,e,t,n,!1)},eU.prototype.once=function(e,t,n){return eB(this,e,t,n,!0)},eU.prototype.removeListener=function(e,t,n,r){var i=ej?ej+e:e;if(!this._events[i])return this;if(!t)return eF(this,i),this;var o=this._events[i];if(o.fn)o.fn!==t||r&&!o.once||n&&o.context!==n||eF(this,i);else{for(var s=0,a=[],c=o.length;s<c;s++)(o[s].fn!==t||r&&!o[s].once||n&&o[s].context!==n)&&a.push(o[s]);a.length?this._events[i]=1===a.length?a[0]:a:eF(this,i)}return this},eU.prototype.removeAllListeners=function(e){var t;return e?(t=ej?ej+e:e,this._events[t]&&eF(this,t)):(this._events=new eL,this._eventsCount=0),this},eU.prototype.off=eU.prototype.removeListener,eU.prototype.addListener=eU.prototype.on,eU.prefixed=ej,eU.EventEmitter=eU,eM=eU,(C=w||(w={})).Data="data",C.Media="media",(b=E||(E={})).BrowserIncompatible="browser-incompatible",b.Disconnected="disconnected",b.InvalidID="invalid-id",b.InvalidKey="invalid-key",b.Network="network",b.PeerUnavailable="peer-unavailable",b.SslUnavailable="ssl-unavailable",b.ServerError="server-error",b.SocketError="socket-error",b.SocketClosed="socket-closed",b.UnavailableID="unavailable-id",b.WebRTC="webrtc",(v=D||(D={})).NegotiationFailed="negotiation-failed",v.ConnectionClosed="connection-closed",(k=x||(x={})).NotOpenYet="not-open-yet",k.MessageToBig="message-too-big",(T=I||(I={})).Binary="binary",T.BinaryUTF8="binary-utf8",T.JSON="json",T.None="raw",(S=M||(M={})).Message="message",S.Disconnected="disconnected",S.Error="error",S.Close="close",(R=O||(O={})).Heartbeat="HEARTBEAT",R.Candidate="CANDIDATE",R.Offer="OFFER",R.Answer="ANSWER",R.Open="OPEN",R.Error="ERROR",R.IdTaken="ID-TAKEN",R.InvalidKey="INVALID-KEY",R.Leave="LEAVE",R.Expire="EXPIRE";var ez={};ez=JSON.parse('{"name":"peerjs","version":"1.5.4","keywords":["peerjs","webrtc","p2p","rtc"],"description":"PeerJS client","homepage":"https://peerjs.com","bugs":{"url":"https://github.com/peers/peerjs/issues"},"repository":{"type":"git","url":"https://github.com/peers/peerjs"},"license":"MIT","contributors":["Michelle Bu <michelle@michellebu.com>","afrokick <devbyru@gmail.com>","ericz <really.ez@gmail.com>","Jairo <kidandcat@gmail.com>","Jonas Gloning <34194370+jonasgloning@users.noreply.github.com>","Jairo Caro-Accino Viciana <jairo@galax.be>","Carlos Caballero <carlos.caballero.gonzalez@gmail.com>","hc <hheennrryy@gmail.com>","Muhammad Asif <capripio@gmail.com>","PrashoonB <prashoonbhattacharjee@gmail.com>","Harsh Bardhan Mishra <47351025+HarshCasper@users.noreply.github.com>","akotynski <aleksanderkotbury@gmail.com>","lmb <i@lmb.io>","Jairooo <jairocaro@msn.com>","Moritz Stückler <moritz.stueckler@gmail.com>","Simon <crydotsnakegithub@gmail.com>","Denis Lukov <denismassters@gmail.com>","Philipp Hancke <fippo@andyet.net>","Hans Oksendahl <hansoksendahl@gmail.com>","Jess <jessachandler@gmail.com>","khankuan <khankuan@gmail.com>","DUODVK <kurmanov.work@gmail.com>","XiZhao <kwang1imsa@gmail.com>","Matthias Lohr <matthias@lohr.me>","=frank tree <=frnktrb@googlemail.com>","Andre Eckardt <aeckardt@outlook.com>","Chris Cowan <agentme49@gmail.com>","Alex Chuev <alex@chuev.com>","alxnull <alxnull@e.mail.de>","Yemel Jardi <angel.jardi@gmail.com>","Ben Parnell <benjaminparnell.94@gmail.com>","Benny Lichtner <bennlich@gmail.com>","fresheneesz <bitetrudpublic@gmail.com>","bob.barstead@exaptive.com <bob.barstead@exaptive.com>","chandika <chandika@gmail.com>","emersion <contact@emersion.fr>","Christopher Van <cvan@users.noreply.github.com>","eddieherm <edhermoso@gmail.com>","Eduardo Pinho <enet4mikeenet@gmail.com>","Evandro Zanatta <ezanatta@tray.net.br>","Gardner Bickford <gardner@users.noreply.github.com>","Gian Luca <gianluca.cecchi@cynny.com>","PatrickJS <github@gdi2290.com>","jonnyf <github@jonathanfoss.co.uk>","Hizkia Felix <hizkifw@gmail.com>","Hristo Oskov <hristo.oskov@gmail.com>","Isaac Madwed <i.madwed@gmail.com>","Ilya Konanykhin <ilya.konanykhin@gmail.com>","jasonbarry <jasbarry@me.com>","Jonathan Burke <jonathan.burke.1311@googlemail.com>","Josh Hamit <josh.hamit@gmail.com>","Jordan Austin <jrax86@gmail.com>","Joel Wetzell <jwetzell@yahoo.com>","xizhao <kevin.wang@cloudera.com>","Alberto Torres <kungfoobar@gmail.com>","Jonathan Mayol <mayoljonathan@gmail.com>","Jefferson Felix <me@jsfelix.dev>","Rolf Erik Lekang <me@rolflekang.com>","Kevin Mai-Husan Chia <mhchia@users.noreply.github.com>","Pepijn de Vos <pepijndevos@gmail.com>","JooYoung <qkdlql@naver.com>","Tobias Speicher <rootcommander@gmail.com>","Steve Blaurock <sblaurock@gmail.com>","Kyrylo Shegeda <shegeda@ualberta.ca>","Diwank Singh Tomer <singh@diwank.name>","Sören Balko <Soeren.Balko@gmail.com>","Arpit Solanki <solankiarpit1997@gmail.com>","Yuki Ito <yuki@gnnk.net>","Artur Zayats <zag2art@gmail.com>"],"funding":{"type":"opencollective","url":"https://opencollective.com/peer"},"collective":{"type":"opencollective","url":"https://opencollective.com/peer"},"files":["dist/*"],"sideEffects":["lib/global.ts","lib/supports.ts"],"main":"dist/bundler.cjs","module":"dist/bundler.mjs","browser-minified":"dist/peerjs.min.js","browser-unminified":"dist/peerjs.js","browser-minified-msgpack":"dist/serializer.msgpack.mjs","types":"dist/types.d.ts","engines":{"node":">= 14"},"targets":{"types":{"source":"lib/exports.ts"},"main":{"source":"lib/exports.ts","sourceMap":{"inlineSources":true}},"module":{"source":"lib/exports.ts","includeNodeModules":["eventemitter3"],"sourceMap":{"inlineSources":true}},"browser-minified":{"context":"browser","outputFormat":"global","optimize":true,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 80, safari >= 15"},"source":"lib/global.ts"},"browser-unminified":{"context":"browser","outputFormat":"global","optimize":false,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 80, safari >= 15"},"source":"lib/global.ts"},"browser-minified-msgpack":{"context":"browser","outputFormat":"esmodule","isLibrary":true,"optimize":true,"engines":{"browsers":"chrome >= 83, edge >= 83, firefox >= 102, safari >= 15"},"source":"lib/dataconnection/StreamConnection/MsgPack.ts"}},"scripts":{"contributors":"git-authors-cli --print=false && prettier --write package.json && git add package.json package-lock.json && git commit -m \\"chore(contributors): update and sort contributors list\\"","check":"tsc --noEmit && tsc -p e2e/tsconfig.json --noEmit","watch":"parcel watch","build":"rm -rf dist && parcel build","prepublishOnly":"npm run build","test":"jest","test:watch":"jest --watch","coverage":"jest --coverage --collectCoverageFrom=\\"./lib/**\\"","format":"prettier --write .","format:check":"prettier --check .","semantic-release":"semantic-release","e2e":"wdio run e2e/wdio.local.conf.ts","e2e:bstack":"wdio run e2e/wdio.bstack.conf.ts"},"devDependencies":{"@parcel/config-default":"^2.9.3","@parcel/packager-ts":"^2.9.3","@parcel/transformer-typescript-tsc":"^2.9.3","@parcel/transformer-typescript-types":"^2.9.3","@semantic-release/changelog":"^6.0.1","@semantic-release/git":"^10.0.1","@swc/core":"^1.3.27","@swc/jest":"^0.2.24","@types/jasmine":"^4.3.4","@wdio/browserstack-service":"^8.11.2","@wdio/cli":"^8.11.2","@wdio/globals":"^8.11.2","@wdio/jasmine-framework":"^8.11.2","@wdio/local-runner":"^8.11.2","@wdio/spec-reporter":"^8.11.2","@wdio/types":"^8.10.4","http-server":"^14.1.1","jest":"^29.3.1","jest-environment-jsdom":"^29.3.1","mock-socket":"^9.0.0","parcel":"^2.9.3","prettier":"^3.0.0","semantic-release":"^21.0.0","ts-node":"^10.9.1","typescript":"^5.0.0","wdio-geckodriver-service":"^5.0.1"},"dependencies":{"@msgpack/msgpack":"^2.8.0","eventemitter3":"^4.0.7","peerjs-js-binarypack":"^2.1.0","webrtc-adapter":"^9.0.0"},"alias":{"process":false,"buffer":false}}');class eN extends eM.EventEmitter{start(e,t){this._id=e;let n=`${this._baseUrl}&id=${e}&token=${t}`;!this._socket&&this._disconnected&&(this._socket=new WebSocket(n+"&version="+ez.version),this._disconnected=!1,this._socket.onmessage=e=>{let t;try{t=JSON.parse(e.data),eI.log("Server message received:",t)}catch(t){eI.log("Invalid server message",e.data);return}this.emit(M.Message,t)},this._socket.onclose=e=>{this._disconnected||(eI.log("Socket closed.",e),this._cleanup(),this._disconnected=!0,this.emit(M.Disconnected))},this._socket.onopen=()=>{this._disconnected||(this._sendQueuedMessages(),eI.log("Socket open"),this._scheduleHeartbeat())})}_scheduleHeartbeat(){this._wsPingTimer=setTimeout(()=>{this._sendHeartbeat()},this.pingInterval)}_sendHeartbeat(){if(!this._wsOpen()){eI.log("Cannot send heartbeat, because socket closed");return}let e=JSON.stringify({type:O.Heartbeat});this._socket.send(e),this._scheduleHeartbeat()}_wsOpen(){return!!this._socket&&1===this._socket.readyState}_sendQueuedMessages(){let e=[...this._messagesQueue];for(let t of(this._messagesQueue=[],e))this.send(t)}send(e){if(this._disconnected)return;if(!this._id){this._messagesQueue.push(e);return}if(!e.type){this.emit(M.Error,"Invalid message");return}if(!this._wsOpen())return;let t=JSON.stringify(e);this._socket.send(t)}close(){this._disconnected||(this._cleanup(),this._disconnected=!0)}_cleanup(){this._socket&&(this._socket.onopen=this._socket.onmessage=this._socket.onclose=null,this._socket.close(),this._socket=void 0),clearTimeout(this._wsPingTimer)}constructor(e,t,n,r,i,o=5e3){super(),this.pingInterval=o,this._disconnected=!0,this._messagesQueue=[],this._baseUrl=(e?"wss://":"ws://")+t+":"+n+r+"peerjs?key="+i}}class e${startConnection(e){let t=this._startPeerConnection();if(this.connection.peerConnection=t,this.connection.type===w.Media&&e._stream&&this._addTracksToConnection(e._stream,t),e.originator){let n=this.connection,r={ordered:!!e.reliable},i=t.createDataChannel(n.label,r);n._initializeDataChannel(i),this._makeOffer()}else this.handleSDP("OFFER",e.sdp)}_startPeerConnection(){eI.log("Creating RTCPeerConnection.");let e=new RTCPeerConnection(this.connection.provider.options.config);return this._setupListeners(e),e}_setupListeners(e){let t=this.connection.peer,n=this.connection.connectionId,r=this.connection.type,i=this.connection.provider;eI.log("Listening for ICE candidates."),e.onicecandidate=e=>{e.candidate&&e.candidate.candidate&&(eI.log(`Received ICE candidates for ${t}:`,e.candidate),i.socket.send({type:O.Candidate,payload:{candidate:e.candidate,type:r,connectionId:n},dst:t}))},e.oniceconnectionstatechange=()=>{switch(e.iceConnectionState){case"failed":eI.log("iceConnectionState is failed, closing connections to "+t),this.connection.emitError(D.NegotiationFailed,"Negotiation of connection to "+t+" failed."),this.connection.close();break;case"closed":eI.log("iceConnectionState is closed, closing connections to "+t),this.connection.emitError(D.ConnectionClosed,"Connection to "+t+" closed."),this.connection.close();break;case"disconnected":eI.log("iceConnectionState changed to disconnected on the connection with "+t);break;case"completed":e.onicecandidate=()=>{}}this.connection.emit("iceStateChanged",e.iceConnectionState)},eI.log("Listening for data channel"),e.ondatachannel=e=>{eI.log("Received data channel");let r=e.channel;i.getConnection(t,n)._initializeDataChannel(r)},eI.log("Listening for remote stream"),e.ontrack=e=>{eI.log("Received remote stream");let r=e.streams[0],o=i.getConnection(t,n);o.type===w.Media&&this._addStreamToMediaConnection(r,o)}}cleanup(){eI.log("Cleaning up PeerConnection to "+this.connection.peer);let e=this.connection.peerConnection;if(!e)return;this.connection.peerConnection=null,e.onicecandidate=e.oniceconnectionstatechange=e.ondatachannel=e.ontrack=()=>{};let t="closed"!==e.signalingState,n=!1,r=this.connection.dataChannel;r&&(n=!!r.readyState&&"closed"!==r.readyState),(t||n)&&e.close()}async _makeOffer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createOffer(this.connection.options.constraints);eI.log("Created offer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),eI.log("Set localDescription:",n,`for:${this.connection.peer}`);let r={sdp:n,type:this.connection.type,connectionId:this.connection.connectionId,metadata:this.connection.metadata};if(this.connection.type===w.Data){let e=this.connection;r={...r,label:e.label,reliable:e.reliable,serialization:e.serialization}}t.socket.send({type:O.Offer,payload:r,dst:this.connection.peer})}catch(e){"OperationError: Failed to set local offer sdp: Called in wrong state: kHaveRemoteOffer"!=e&&(t.emitError(E.WebRTC,e),eI.log("Failed to setLocalDescription, ",e))}}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to createOffer, ",e)}}async _makeAnswer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createAnswer();eI.log("Created answer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),eI.log("Set localDescription:",n,`for:${this.connection.peer}`),t.socket.send({type:O.Answer,payload:{sdp:n,type:this.connection.type,connectionId:this.connection.connectionId},dst:this.connection.peer})}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to setLocalDescription, ",e)}}catch(e){t.emitError(E.WebRTC,e),eI.log("Failed to create answer, ",e)}}async handleSDP(e,t){t=new RTCSessionDescription(t);let n=this.connection.peerConnection,r=this.connection.provider;eI.log("Setting remote description",t);try{await n.setRemoteDescription(t),eI.log(`Set remoteDescription:${e} for:${this.connection.peer}`),"OFFER"===e&&await this._makeAnswer()}catch(e){r.emitError(E.WebRTC,e),eI.log("Failed to setRemoteDescription, ",e)}}async handleCandidate(e){eI.log("handleCandidate:",e);try{await this.connection.peerConnection.addIceCandidate(e),eI.log(`Added ICE candidate for:${this.connection.peer}`)}catch(e){this.connection.provider.emitError(E.WebRTC,e),eI.log("Failed to handleCandidate, ",e)}}_addTracksToConnection(e,t){if(eI.log(`add tracks from stream ${e.id} to peer connection`),!t.addTrack)return eI.error("Your browser does't support RTCPeerConnection#addTrack. Ignored.");e.getTracks().forEach(n=>{t.addTrack(n,e)})}_addStreamToMediaConnection(e,t){eI.log(`add stream ${e.id} to media connection ${t.connectionId}`),t.addStream(e)}constructor(e){this.connection=e}}class eJ extends eM.EventEmitter{emitError(e,t){eI.error("Error:",t),this.emit("error",new eV(`${e}`,t))}}class eV extends Error{constructor(e,t){"string"==typeof t?super(t):(super(),Object.assign(this,t)),this.type=e}}class eG extends eJ{get open(){return this._open}constructor(e,t,n){super(),this.peer=e,this.provider=t,this.options=n,this._open=!1,this.metadata=n.metadata}}class eW extends eG{get type(){return w.Media}get localStream(){return this._localStream}get remoteStream(){return this._remoteStream}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{eI.log(`DC#${this.connectionId} dc connection success`),this.emit("willCloseOnRemote")},this.dataChannel.onclose=()=>{eI.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}addStream(e){eI.log("Receiving stream",e),this._remoteStream=e,super.emit("stream",e)}handleMessage(e){let t=e.type,n=e.payload;switch(e.type){case O.Answer:this._negotiator.handleSDP(t,n.sdp),this._open=!0;break;case O.Candidate:this._negotiator.handleCandidate(n.candidate);break;default:eI.warn(`Unrecognized message type:${t} from peer:${this.peer}`)}}answer(e,t={}){if(this._localStream){eI.warn("Local stream already exists on this MediaConnection. Are you answering a call twice?");return}for(let n of(this._localStream=e,t&&t.sdpTransform&&(this.options.sdpTransform=t.sdpTransform),this._negotiator.startConnection({...this.options._payload,_stream:e}),this.provider._getMessages(this.connectionId)))this.handleMessage(n);this._open=!0}close(){this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this._localStream=null,this._remoteStream=null,this.provider&&(this.provider._removeConnection(this),this.provider=null),this.options&&this.options._stream&&(this.options._stream=null),this.open&&(this._open=!1,super.emit("close"))}constructor(e,t,n){super(e,t,n),this._localStream=this.options._stream,this.connectionId=this.options.connectionId||eW.ID_PREFIX+ex.randomToken(),this._negotiator=new e$(this),this._localStream&&this._negotiator.startConnection({_stream:this._localStream,originator:!0})}}eW.ID_PREFIX="mc_";class eH{_buildRequest(e){let t=this._options.secure?"https":"http",{host:n,port:r,path:i,key:o}=this._options,s=new URL(`${t}://${n}:${r}${i}${o}/${e}`);return s.searchParams.set("ts",`${Date.now()}${Math.random()}`),s.searchParams.set("version",ez.version),fetch(s.href,{referrerPolicy:this._options.referrerPolicy})}async retrieveId(){try{let e=await this._buildRequest("id");if(200!==e.status)throw Error(`Error. Status:${e.status}`);return e.text()}catch(t){eI.error("Error retrieving ID",t);let e="";throw"/"===this._options.path&&this._options.host!==ex.CLOUD_HOST&&(e=" If you passed in a `path` to your self-hosted PeerServer, you'll also need to pass in that same path when creating a new Peer."),Error("Could not get an ID from the server."+e)}}async listAllPeers(){try{let e=await this._buildRequest("peers");if(200!==e.status){if(401===e.status){let e="";throw e=this._options.host===ex.CLOUD_HOST?"It looks like you're using the cloud server. You can email team@peerjs.com to enable peer listing for your API key.":"You need to enable `allow_discovery` on your self-hosted PeerServer to use this feature.",Error("It doesn't look like you have permission to list peers IDs. "+e)}throw Error(`Error. Status:${e.status}`)}return e.json()}catch(e){throw eI.error("Error retrieving list peers",e),Error("Could not get list peers from the server."+e)}}constructor(e){this._options=e}}class eY extends eG{get type(){return w.Data}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{eI.log(`DC#${this.connectionId} dc connection success`),this._open=!0,this.emit("open")},this.dataChannel.onmessage=e=>{eI.log(`DC#${this.connectionId} dc onmessage:`,e.data)},this.dataChannel.onclose=()=>{eI.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}close(e){if(e?.flush){this.send({__peerData:{type:"close"}});return}this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this.provider&&(this.provider._removeConnection(this),this.provider=null),this.dataChannel&&(this.dataChannel.onopen=null,this.dataChannel.onmessage=null,this.dataChannel.onclose=null,this.dataChannel=null),this.open&&(this._open=!1,super.emit("close"))}send(e,t=!1){if(!this.open){this.emitError(x.NotOpenYet,"Connection is not open. You should listen for the `open` event before sending messages.");return}return this._send(e,t)}async handleMessage(e){let t=e.payload;switch(e.type){case O.Answer:await this._negotiator.handleSDP(e.type,t.sdp);break;case O.Candidate:await this._negotiator.handleCandidate(t.candidate);break;default:eI.warn("Unrecognized message type:",e.type,"from peer:",this.peer)}}constructor(e,t,n){super(e,t,n),this.connectionId=this.options.connectionId||eY.ID_PREFIX+eE(),this.label=this.options.label||this.connectionId,this.reliable=!!this.options.reliable,this._negotiator=new e$(this),this._negotiator.startConnection(this.options._payload||{originator:!0,reliable:this.reliable})}}eY.ID_PREFIX="dc_",eY.MAX_BUFFERED_AMOUNT=8388608;class eK extends eY{get bufferSize(){return this._bufferSize}_initializeDataChannel(e){super._initializeDataChannel(e),this.dataChannel.binaryType="arraybuffer",this.dataChannel.addEventListener("message",e=>this._handleDataMessage(e))}_bufferedSend(e){(this._buffering||!this._trySend(e))&&(this._buffer.push(e),this._bufferSize=this._buffer.length)}_trySend(e){if(!this.open)return!1;if(this.dataChannel.bufferedAmount>eY.MAX_BUFFERED_AMOUNT)return this._buffering=!0,setTimeout(()=>{this._buffering=!1,this._tryBuffer()},50),!1;try{this.dataChannel.send(e)}catch(e){return eI.error(`DC#:${this.connectionId} Error when sending:`,e),this._buffering=!0,this.close(),!1}return!0}_tryBuffer(){if(!this.open||0===this._buffer.length)return;let e=this._buffer[0];this._trySend(e)&&(this._buffer.shift(),this._bufferSize=this._buffer.length,this._tryBuffer())}close(e){if(e?.flush){this.send({__peerData:{type:"close"}});return}this._buffer=[],this._bufferSize=0,super.close()}constructor(...e){super(...e),this._buffer=[],this._bufferSize=0,this._buffering=!1}}class eX extends eK{close(e){super.close(e),this._chunkedData={}}_handleDataMessage({data:e}){let t=i(e),n=t.__peerData;if(n){if("close"===n.type){this.close();return}this._handleChunk(t);return}this.emit("data",t)}_handleChunk(e){let t=e.__peerData,n=this._chunkedData[t]||{data:[],count:0,total:e.total};if(n.data[e.n]=new Uint8Array(e.data),n.count++,this._chunkedData[t]=n,n.total===n.count){delete this._chunkedData[t];let e=function(e){let t=0;for(let n of e)t+=n.byteLength;let n=new Uint8Array(t),r=0;for(let t of e)n.set(t,r),r+=t.byteLength;return n}(n.data);this._handleDataMessage({data:e})}}_send(e,t){let n=o(e);if(n instanceof Promise)return this._send_blob(n);if(!t&&n.byteLength>this.chunker.chunkedMTU){this._sendChunks(n);return}this._bufferedSend(n)}async _send_blob(e){let t=await e;if(t.byteLength>this.chunker.chunkedMTU){this._sendChunks(t);return}this._bufferedSend(t)}_sendChunks(e){let t=this.chunker.chunk(e);for(let e of(eI.log(`DC#${this.connectionId} Try to send ${t.length} chunks...`),t))this.send(e,!0)}constructor(e,t,r){super(e,t,r),this.chunker=new n,this.serialization=I.Binary,this._chunkedData={}}}class eq extends eK{_handleDataMessage({data:e}){super.emit("data",e)}_send(e,t){this._bufferedSend(e)}constructor(...e){super(...e),this.serialization=I.None}}class eQ extends eK{_handleDataMessage({data:e}){let t=this.parse(this.decoder.decode(e)),n=t.__peerData;if(n&&"close"===n.type){this.close();return}this.emit("data",t)}_send(e,t){let n=this.encoder.encode(this.stringify(e));if(n.byteLength>=ex.chunkedMTU){this.emitError(x.MessageToBig,"Message too big for JSON channel");return}this._bufferedSend(n)}constructor(...e){super(...e),this.serialization=I.JSON,this.encoder=new TextEncoder,this.decoder=new TextDecoder,this.stringify=JSON.stringify,this.parse=JSON.parse}}class eZ extends eJ{get id(){return this._id}get options(){return this._options}get open(){return this._open}get socket(){return this._socket}get connections(){let e=Object.create(null);for(let[t,n]of this._connections)e[t]=n;return e}get destroyed(){return this._destroyed}get disconnected(){return this._disconnected}_createServerConnection(){let e=new eN(this._options.secure,this._options.host,this._options.port,this._options.path,this._options.key,this._options.pingInterval);return e.on(M.Message,e=>{this._handleMessage(e)}),e.on(M.Error,e=>{this._abort(E.SocketError,e)}),e.on(M.Disconnected,()=>{this.disconnected||(this.emitError(E.Network,"Lost connection to server."),this.disconnect())}),e.on(M.Close,()=>{this.disconnected||this._abort(E.SocketClosed,"Underlying socket is already closed.")}),e}_initialize(e){this._id=e,this.socket.start(e,this._options.token)}_handleMessage(e){let t=e.type,n=e.payload,r=e.src;switch(t){case O.Open:this._lastServerId=this.id,this._open=!0,this.emit("open",this.id);break;case O.Error:this._abort(E.ServerError,n.msg);break;case O.IdTaken:this._abort(E.UnavailableID,`ID "${this.id}" is taken`);break;case O.InvalidKey:this._abort(E.InvalidKey,`API KEY "${this._options.key}" is invalid`);break;case O.Leave:eI.log(`Received leave message from ${r}`),this._cleanupPeer(r),this._connections.delete(r);break;case O.Expire:this.emitError(E.PeerUnavailable,`Could not connect to peer ${r}`);break;case O.Offer:{let e=n.connectionId,t=this.getConnection(r,e);if(t&&(t.close(),eI.warn(`Offer received for existing Connection ID:${e}`)),n.type===w.Media){let i=new eW(r,this,{connectionId:e,_payload:n,metadata:n.metadata});t=i,this._addConnection(r,t),this.emit("call",i)}else if(n.type===w.Data){let i=new this._serializers[n.serialization](r,this,{connectionId:e,_payload:n,metadata:n.metadata,label:n.label,serialization:n.serialization,reliable:n.reliable});t=i,this._addConnection(r,t),this.emit("connection",i)}else{eI.warn(`Received malformed connection type:${n.type}`);return}for(let n of this._getMessages(e))t.handleMessage(n);break}default:{if(!n){eI.warn(`You received a malformed message from ${r} of type ${t}`);return}let i=n.connectionId,o=this.getConnection(r,i);o&&o.peerConnection?o.handleMessage(e):i?this._storeMessage(i,e):eI.warn("You received an unrecognized message:",e)}}}_storeMessage(e,t){this._lostMessages.has(e)||this._lostMessages.set(e,[]),this._lostMessages.get(e).push(t)}_getMessages(e){let t=this._lostMessages.get(e);return t?(this._lostMessages.delete(e),t):[]}connect(e,t={}){if(t={serialization:"default",...t},this.disconnected){eI.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect, or call reconnect on this peer if you believe its ID to still be available."),this.emitError(E.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}let n=new this._serializers[t.serialization](e,this,t);return this._addConnection(e,n),n}call(e,t,n={}){if(this.disconnected){eI.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect."),this.emitError(E.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}if(!t){eI.error("To call a peer, you must provide a stream from your browser's `getUserMedia`.");return}let r=new eW(e,this,{...n,_stream:t});return this._addConnection(e,r),r}_addConnection(e,t){eI.log(`add connection ${t.type}:${t.connectionId} to peerId:${e}`),this._connections.has(e)||this._connections.set(e,[]),this._connections.get(e).push(t)}_removeConnection(e){let t=this._connections.get(e.peer);if(t){let n=t.indexOf(e);-1!==n&&t.splice(n,1)}this._lostMessages.delete(e.connectionId)}getConnection(e,t){let n=this._connections.get(e);if(!n)return null;for(let e of n)if(e.connectionId===t)return e;return null}_delayedAbort(e,t){setTimeout(()=>{this._abort(e,t)},0)}_abort(e,t){eI.error("Aborting!"),this.emitError(e,t),this._lastServerId?this.disconnect():this.destroy()}destroy(){this.destroyed||(eI.log(`Destroy peer with ID:${this.id}`),this.disconnect(),this._cleanup(),this._destroyed=!0,this.emit("close"))}_cleanup(){for(let e of this._connections.keys())this._cleanupPeer(e),this._connections.delete(e);this.socket.removeAllListeners()}_cleanupPeer(e){let t=this._connections.get(e);if(t)for(let e of t)e.close()}disconnect(){if(this.disconnected)return;let e=this.id;eI.log(`Disconnect peer with ID:${e}`),this._disconnected=!0,this._open=!1,this.socket.close(),this._lastServerId=e,this._id=null,this.emit("disconnected",e)}reconnect(){if(this.disconnected&&!this.destroyed)eI.log(`Attempting reconnection to server with ID ${this._lastServerId}`),this._disconnected=!1,this._initialize(this._lastServerId);else if(this.destroyed)throw Error("This peer cannot reconnect to the server. It has already been destroyed.");else if(this.disconnected||this.open)throw Error(`Peer ${this.id} cannot reconnect because it is not disconnected from the server!`);else eI.error("In a hurry? We're still trying to make the initial connection!")}listAllPeers(e=e=>{}){this._api.listAllPeers().then(t=>e(t)).catch(e=>this._abort(E.ServerError,e))}constructor(e,t){let n;if(super(),this._serializers={raw:eq,json:eQ,binary:eX,"binary-utf8":eX,default:eX},this._id=null,this._lastServerId=null,this._destroyed=!1,this._disconnected=!1,this._open=!1,this._connections=new Map,this._lostMessages=new Map,e&&e.constructor==Object?t=e:e&&(n=e.toString()),t={debug:0,host:ex.CLOUD_HOST,port:ex.CLOUD_PORT,path:"/",key:eZ.DEFAULT_KEY,token:ex.randomToken(),config:ex.defaultConfig,referrerPolicy:"strict-origin-when-cross-origin",serializers:{},...t},this._options=t,this._serializers={...this._serializers,...this.options.serializers},"/"===this._options.host&&(this._options.host=window.location.hostname),this._options.path&&("/"!==this._options.path[0]&&(this._options.path="/"+this._options.path),"/"!==this._options.path[this._options.path.length-1]&&(this._options.path+="/")),void 0===this._options.secure&&this._options.host!==ex.CLOUD_HOST?this._options.secure=ex.isSecure():this._options.host==ex.CLOUD_HOST&&(this._options.secure=!0),this._options.logFunction&&eI.setLogFunction(this._options.logFunction),eI.logLevel=this._options.debug||0,this._api=new eH(t),this._socket=this._createServerConnection(),!ex.supports.audioVideo&&!ex.supports.data){this._delayedAbort(E.BrowserIncompatible,"The current browser does not support WebRTC");return}if(n&&!ex.validateId(n)){this._delayedAbort(E.InvalidID,`ID "${n}" is invalid`);return}n?this._initialize(n):this._api.retrieveId().then(e=>this._initialize(e)).catch(e=>this._abort(E.ServerError,e))}}eZ.DEFAULT_KEY="peerjs",window.peerjs={Peer:eZ,util:ex},window.Peer=eZ})();
 +//# sourceMappingURL=peerjs.min.js.map
 diff --git a/web/shell.html b/web/shell.html
-index 631858f..30f50c9 100644
+index 631858f..d004851 100644
 --- a/web/shell.html
 +++ b/web/shell.html
-@@ -2,304 +2,1363 @@
+@@ -2,304 +2,1433 @@
  <html lang="en">
  <head>
    <meta charset="utf-8">
@@ -872,9 +872,9 @@ index 631858f..30f50c9 100644
 +        <details>
 +          <summary>Relay server</summary>
 +          <div class="small">Used by itself when two players' networks block a direct connection (school or work Wi-Fi, mobile data).
-+            The host and every player need the same one. Empty = direct only.</div>
-+          <div class="row"><input id="relayUrl" class="txt" type="text" placeholder="https://ctr-relay.….workers.dev" autocomplete="off" spellcheck="false">
-+            <button type="button" id="relayTest">Test</button><button type="button" id="relayReset">Default</button></div>
++            The built-in relays are tried in order; one you add here goes first. Test shows which ones this network reaches.</div>
++          <div class="row"><input id="relayUrl" class="txt" type="text" placeholder="your own relay (optional)" autocomplete="off" spellcheck="false">
++            <button type="button" id="relayTest">Test</button><button type="button" id="relayReset">Clear</button></div>
 +          <div id="relayMsg" class="small"></div>
 +        </details>
 +      </div>
@@ -905,8 +905,7 @@ index 631858f..30f50c9 100644
 +        <button class="primary" id="playSaved">▶ Play</button>
 +        <span id="savedName" class="small"></span>
 +        <button id="forgetDisc">Use another disc</button>
-       </div>
--    </section>
++      </div>
 +      <details id="ghBox">
 +        <summary>Load the disc from GitHub</summary>
 +        <div class="small" style="margin-top:6px">Paste a GitHub repo that has your CTR disc (ctr-u.bin, or a .zip with it) in its releases.</div>
@@ -920,8 +919,8 @@ index 631858f..30f50c9 100644
 +          <summary>GitHub settings</summary>
 +          <div class="small">Token (only for private repos or more than 60 searches an hour; kept in this browser, sent only to GitHub):</div>
 +          <div class="row"><input id="ghToken" class="txt" type="password" placeholder="ghp_… (optional)" autocomplete="off"></div>
-+          <div class="small">Download proxy (GitHub's file host blocks direct downloads from web pages; same proxy as Play!). <code>{url}</code> marks the file address. Empty = off.</div>
-+          <div class="row"><input id="ghProxy" class="txt" type="text" autocomplete="off" spellcheck="false"><button id="ghProxyReset">Default</button></div>
++          <div class="small">Your own download relay (optional). Web pages can't download GitHub release files directly, so the page goes through relays: built-in ones on Vercel and Cloudflare, tried in order. One you set here is tried first. <code>{url}</code> marks the file address.</div>
++          <div class="row"><input id="ghProxy" class="txt" type="text" autocomplete="off" spellcheck="false" placeholder="https://….vercel.app/?url={url}"><button id="ghProxyReset">Clear</button></div>
 +        </details>
 +      </details>
 +      <div class="row">
@@ -933,7 +932,8 @@ index 631858f..30f50c9 100644
 +          </select>
 +        </label>
 +        <span id="gfxNote" class="small"></span>
-+      </div>
+       </div>
+-    </section>
 +      <label class="chk"><input type="checkbox" id="remember" checked> Remember the disc in this browser (no need to pick it again)</label>
  
 -    <canvas id="canvas" width="1280" height="720" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
@@ -1075,7 +1075,8 @@ index 631858f..30f50c9 100644
 -    function syncPersistentStorage(populate) {
 +    /* ---------- remembered disc (IndexedDB keeps the Blob on disk, not in memory) ---------- */
 +    function discDb() {
-+      return new Promise((resolve, reject) => {
+       return new Promise((resolve, reject) => {
+-        Module.FS.syncfs(populate, error => error ? reject(error) : resolve());
 +        const req = indexedDB.open('ctr-web-disc', 1);
 +        req.onupgradeneeded = () => req.result.createObjectStore('disc');
 +        req.onsuccess = () => resolve(req.result);
@@ -1092,23 +1093,22 @@ index 631858f..30f50c9 100644
 +    }
 +    async function discPut(blob) {
 +      const db = await discDb();
-       return new Promise((resolve, reject) => {
--        Module.FS.syncfs(populate, error => error ? reject(error) : resolve());
++      return new Promise((resolve, reject) => {
 +        const tx = db.transaction('disc', 'readwrite');
 +        tx.objectStore('disc').put(blob, 'ctr-u.bin');
 +        tx.oncomplete = () => resolve();
 +        tx.onerror = tx.onabort = () => reject(tx.error);
-       });
-     }
++      });
++    }
 +    async function discDelete() {
 +      const db = await discDb();
 +      return new Promise(resolve => {
 +        const tx = db.transaction('disc', 'readwrite');
 +        tx.objectStore('disc').delete('ctr-u.bin');
 +        tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
-+      });
-+    }
-+
+       });
+     }
+ 
 +    function checkDisc(blob) {
 +      if (!blob || !blob.size) return 'That file is empty.';
 +      if (blob.size % DISC_SECTOR !== 0) return 'That file is not a raw .bin disc image (its size is not a whole number of 2352-byte sectors). Use the single .bin of the NTSC-U disc.';
@@ -1123,7 +1123,7 @@ index 631858f..30f50c9 100644
 +      $('joinBtn').disabled = gameStarted || guestMode;
 +      $('disc').disabled = gameStarted;
 +    }
- 
++
 +    function showSaved(blob) {
 +      savedDisc = blob;
 +      $('savedRow').hidden = !blob;
@@ -1265,7 +1265,7 @@ index 631858f..30f50c9 100644
 -      }
 +        setStatus(`Exported ${files.length} save file${files.length === 1 ? '' : 's'}.`);
 +      } catch (e) { setStatus(`Save export failed: ${e}`, true); }
-     });
++    });
 +    $('import-save').addEventListener('click', () => { if (persistenceReady && !gameStarted) $('import-save-file').click(); });
 +    $('import-save-file').addEventListener('change', async () => {
 +      const input = $('import-save-file');
@@ -1287,8 +1287,10 @@ index 631858f..30f50c9 100644
 +        setStatus(`Imported ${files.length} save file${files.length === 1 ? '' : 's'}.`);
 +      } catch (e) { setStatus(`Save import failed: ${e.message || e}`, true); }
 +      finally { input.value = ''; }
-+    });
-+
+     });
+ 
+-    importSaveButton.addEventListener('click', () => {
+-      if (persistenceReady && !gameStarted) importSaveInput.click();
 +    /* ---------- canvas: biggest 16:9 box that fits ---------- */
 +    // The game's canvas is a 2x2 atlas: top left = this player's view, the other cells =
 +    // the joined players' views (sent to them as one video). The page shows one cell.
@@ -1318,9 +1320,7 @@ index 631858f..30f50c9 100644
 +      $('rotate').style.display = (gameStarted || guestMode) && portrait ? 'flex' : 'none';
 +    }
 +    addEventListener('resize', fitCanvas);
- 
--    importSaveButton.addEventListener('click', () => {
--      if (persistenceReady && !gameStarted) importSaveInput.click();
++
 +    /* ---------- touch controls: a virtual pad that presses the game's keyboard keys ---------- */
 +    const KEY = { up: ['ArrowUp', 38], down: ['ArrowDown', 40], left: ['ArrowLeft', 37], right: ['ArrowRight', 39],
 +      cross: ['KeyC', 67], circle: ['KeyV', 86], square: ['KeyX', 88], triangle: ['KeyZ', 90],
@@ -1546,17 +1546,24 @@ index 631858f..30f50c9 100644
 -      if (!persistenceReady || gameStarted || !importSaveInput.files.length) return;
 +
 +    /* ---------- disc from GitHub releases (like Play-1 / Play-2) ---------- */
-+    const DEFAULT_PROXY = 'https://p1relay.shlawgisnot90.workers.dev/?url={url}';
++    // GitHub download relays, tried in order; the one that works is remembered. The Vercel one
++    // passes school filters that block workers.dev. Your own (GitHub settings) goes first.
++    const DEFAULT_PROXIES = [/*VERCEL_GH_RELAY*/ 'https://p1relay.shlawgisnot90.workers.dev/?url={url}'];
 +    const gh = {
 +      get token() { return localStorage.getItem('ctr-web-gh-token') || ''; },
-+      get proxy() { const v = localStorage.getItem('ctr-web-gh-proxy'); return v === null ? DEFAULT_PROXY : v; },
++      get proxy() { return (localStorage.getItem('ctr-web-gh-proxy2') || '').trim(); },
++      get proxies() {
++        const list = [...new Set([this.proxy, ...DEFAULT_PROXIES].filter(Boolean))];
++        const good = sessionStorage.getItem('ctr-web-gh-good');
++        return good && list.includes(good) ? [good, ...list.filter(x => x !== good)] : list;
++      },
 +    };
 +    $('ghRepo').value = localStorage.getItem('ctr-web-gh-repo') || '';
 +    $('ghToken').value = gh.token;
 +    $('ghProxy').value = gh.proxy;
 +    $('ghToken').addEventListener('change', () => localStorage.setItem('ctr-web-gh-token', $('ghToken').value.trim()));
-+    $('ghProxy').addEventListener('change', () => localStorage.setItem('ctr-web-gh-proxy', $('ghProxy').value.trim()));
-+    $('ghProxyReset').addEventListener('click', () => { localStorage.removeItem('ctr-web-gh-proxy'); $('ghProxy').value = DEFAULT_PROXY; });
++    $('ghProxy').addEventListener('change', () => localStorage.setItem('ctr-web-gh-proxy2', $('ghProxy').value.trim()));
++    $('ghProxyReset').addEventListener('click', () => { localStorage.removeItem('ctr-web-gh-proxy2'); $('ghProxy').value = ''; });
 +    const ghAuth = () => gh.token ? { Authorization: `Bearer ${gh.token}` } : {};
 +    const mb = n => `${(n / 1048576).toFixed(0)} MB`;
 +    function parseRepo(text) {
@@ -1564,8 +1571,7 @@ index 631858f..30f50c9 100644
 +      const m = /github\.com\/([^/\s]+)\/([^/\s#?]+)/i.exec(t) || /^([\w.-]+)\/([\w.-]+)$/.exec(t);
 +      return m ? `${m[1]}/${m[2]}` : null;
 +    }
-+    function proxyUrl(target) {
-+      const p = gh.proxy;
++    function proxyUrl(target, p) {
 +      if (p.includes('{url}')) return p.replace('{url}', encodeURIComponent(target));
 +      return `${p}${p.includes('?') ? '&' : '?'}url=${encodeURIComponent(target)}`;
 +    }
@@ -1583,19 +1589,16 @@ index 631858f..30f50c9 100644
 +      localStorage.setItem('ctr-web-gh-repo', repo);
 +      msg.textContent = `Reading releases of ${repo}…`;
 +      const found = [];
-       try {
--        const archive = JSON.parse(await importSaveInput.files[0].text());
--        if (!archive || archive.format !== saveArchiveFormat || !Array.isArray(archive.files)) {
--          throw new Error('Unsupported save archive');
++      try {
 +        for (let page = 1; page <= 5; page++) {
-+          const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`, { headers: { Accept: 'application/vnd.github+json', ...ghAuth() } });
++          const res = await ghApi(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`);
 +          if (res.status === 404) throw new Error(gh.token ? 'repo not found' : 'repo not found (private? add a token in GitHub settings)');
 +          if (res.status === 403 || res.status === 429) throw new Error('GitHub rate limit reached, try later or add a token');
 +          if (!res.ok) throw new Error(`HTTP ${res.status}`);
 +          const rels = await res.json();
 +          for (const r of rels) for (const a of r.assets || []) if (looksLikeDisc(a)) found.push({ ...a, tag: r.tag_name || r.name || '' });
 +          if (rels.length < 100) break;
-         }
++        }
 +      } catch (e) { msg.textContent = `Could not read the releases: ${e.message}`; return; }
 +      if (!found.length) { msg.textContent = `No CTR disc found in the releases of ${repo} (looking for a raw .bin of whole 2352-byte sectors, or a .zip).`; return; }
 +      msg.textContent = `${found.length} file${found.length === 1 ? '' : 's'} found. Install keeps the disc in this browser and starts the game.`;
@@ -1609,11 +1612,20 @@ index 631858f..30f50c9 100644
 +    }
 +    $('ghSearch').addEventListener('click', ghSearch);
 +    $('ghRepo').addEventListener('keydown', e => { if (e.key === 'Enter') ghSearch(); });
- 
--        const files = archive.files.map(file => {
--          if (!file || typeof file.path !== 'string' || typeof file.data !== 'string' || !validateArchivePath(file.path)) {
--            throw new Error('Invalid save archive entry');
-+    async function readBody(res, expected, onProgress) {
++
++    // GitHub's API: straight, or through the relays when this network blocks api.github.com
++    async function ghApi(url) {
++      const headers = { Accept: 'application/vnd.github+json', ...ghAuth() };
++      try { return await fetch(url, { headers, signal: AbortSignal.timeout(10000) }); } catch (e) { console.warn('[CTR Web] GitHub API blocked, using a relay', e.message); }
++      for (const p of gh.proxies) {
++        try {
++          const res = await fetch(proxyUrl(url, p), { headers, signal: AbortSignal.timeout(15000) });
++          if (res.status < 500) return res;
++        } catch (e) {}
++      }
++      throw new Error('this network blocks GitHub and every download relay');
++    }
++    async function readBody(res, expected, onProgress, base = 0) {
 +      const reader = res.body.getReader();
 +      let parts = [], pending = [], pendingSize = 0, got = 0;
 +      for (;;) {
@@ -1621,32 +1633,56 @@ index 631858f..30f50c9 100644
 +        if (done) break;
 +        pending.push(value); pendingSize += value.length; got += value.length;
 +        if (pendingSize >= 8 * 1048576) { parts.push(new Blob(pending)); pending = []; pendingSize = 0; }
-+        onProgress(got);
++        onProgress(base + got);
 +      }
 +      if (pending.length) parts.push(new Blob(pending));
 +      const blob = new Blob(parts);
 +      if (expected && blob.size < expected * 0.99) throw new Error('The download ended early. Try again.');
 +      return blob;
 +    }
++    // Downloads in 16 MB pieces (Range requests): every piece is a short call that any relay
++    // can serve, a failed piece is asked again (from the next relay if needed), and nothing
++    // starts over. A relay that ignores ranges is read whole instead.
++    const PIECE = 16 * 1048576;
 +    async function downloadAsset(a, onProgress) {
-+      const attempts = [];
-+      if (gh.proxy) {
-+        if (gh.token && a.url) attempts.push({ via: 'proxy', url: proxyUrl(a.url), headers: { Accept: 'application/octet-stream', ...ghAuth() } });
-+        attempts.push({ via: 'proxy', url: proxyUrl(a.browser_download_url), headers: {} });
++      const targets = [];
++      if (gh.token && a.url) targets.push({ url: a.url, headers: { Accept: 'application/octet-stream', ...ghAuth() } });
++      targets.push({ url: a.browser_download_url, headers: {} });
++      const routes = [];
++      for (const p of gh.proxies) for (const t of targets) routes.push({ p, t });
++      if (!routes.length) throw Object.assign(new Error('No download relay set.'), { manual: true });
++      let ri = 0, got = 0;
++      const parts = [], fails = [];
++      while (got < a.size) {
++        const end = Math.min(a.size, got + PIECE) - 1;
++        let piece = null;
++        for (let n = 0; n < routes.length * 2 && !piece; n++) {
++          const r = routes[(ri + n) % routes.length];
++          try {
++            const res = await fetch(proxyUrl(r.t.url, r.p), { headers: { ...r.t.headers, Range: `bytes=${got}-${end}` } });
++            if (res.status === 200 && got === 0) { // this relay doesn't do pieces: take the file whole
++              const whole = await readBody(res, a.size, onProgress);
++              sessionStorage.setItem('ctr-web-gh-good', r.p);
++              return whole;
++            }
++            if (res.status !== 206) { fails.push(`HTTP ${res.status}`); res.body?.cancel?.(); continue; }
++            const blob = await readBody(res, 0, onProgress, got);
++            if (blob.size !== end - got + 1) { fails.push('short piece'); continue; }
++            piece = blob;
++            ri = (ri + n) % routes.length;
++            sessionStorage.setItem('ctr-web-gh-good', r.p);
++          } catch (e) { fails.push(e.message || 'network error'); }
++        }
++        if (!piece) {
++          const err = new Error(`Download failed (${[...new Set(fails)].slice(-3).join(', ')}). This network may block every download relay: `
++            + 'set one that works here in GitHub settings, or download the file yourself and choose it above.');
++          err.manual = true;
++          throw err;
++        }
++        parts.push(piece);
++        got += piece.size;
 +      }
-+      attempts.push({ via: 'direct', url: a.url, headers: { Accept: 'application/octet-stream', ...ghAuth() } });
-+      const fails = [];
-+      for (const at of attempts) {
-+        try {
-+          const res = await fetch(at.url, { headers: at.headers });
-+          if (!res.ok) { fails.push(`${at.via}: HTTP ${res.status}`); continue; }
-+          return await readBody(res, a.size, onProgress);
-+        } catch (e) { fails.push(`${at.via}: ${e.message || 'network error'}`); }
-+      }
-+      const err = new Error(gh.proxy ? `Download failed (${fails.join(', ')}). Check the proxy in GitHub settings, or download the file yourself and choose it above.`
-+        : 'GitHub blocks direct downloads from web pages. Set a download proxy in GitHub settings, or download the file yourself and choose it above.');
-+      err.manual = true;
-+      throw err;
++      return new Blob(parts);
 +    }
 +    /* the disc out of a .zip: the biggest .bin entry (stored or deflated) */
 +    async function discFromZip(zip) {
@@ -1679,7 +1715,10 @@ index 631858f..30f50c9 100644
 +      const bar = li.querySelector('.bar'), fill = bar.firstElementChild, msg = li.querySelector('.msg');
 +      bar.hidden = false; msg.hidden = false; msg.classList.remove('err');
 +      const t0 = performance.now();
-+      try {
+       try {
+-        const archive = JSON.parse(await importSaveInput.files[0].text());
+-        if (!archive || archive.format !== saveArchiveFormat || !Array.isArray(archive.files)) {
+-          throw new Error('Unsupported save archive');
 +        await navigator.storage?.persist?.().catch(() => {});
 +        let blob = await downloadAsset(a, got => {
 +          fill.style.width = `${Math.round(got / a.size * 100)}%`;
@@ -1701,7 +1740,7 @@ index 631858f..30f50c9 100644
 +          const link = document.createElement('a');
 +          link.href = a.browser_download_url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = ' Download it yourself';
 +          msg.appendChild(link);
-+        }
+         }
 +      } finally { ghBusy = false; }
 +    }
 +
@@ -1734,7 +1773,10 @@ index 631858f..30f50c9 100644
 +      try { Module.FS.writeFile(path, lines.join('\n') + '\n'); } catch (e) { console.warn('[CTR Web] could not write config', e); }
 +    }
 +
-+
+ 
+-        const files = archive.files.map(file => {
+-          if (!file || typeof file.path !== 'string' || typeof file.data !== 'string' || !validateArchivePath(file.path)) {
+-            throw new Error('Invalid save archive entry');
 +    /* ---------- multiplayer over WebRTC (PeerJS) ----------
 +       The Android app's TV mode in the browser: the host's game draws every TV player's
 +       own full view into a cell of its canvas (platform/quest/ctr_flat_android.c); the
@@ -1753,16 +1795,20 @@ index 631858f..30f50c9 100644
 +
 +    // the relay (relay/ in the repo, a Cloudflare Worker): used when two players' networks
 +    // block a direct connection, like school Wi-Fi. Messages and the picture go through it.
-+    const DEFAULT_RELAY = 'https://ctr-relay.shlawgisnot90.workers.dev';
-+    function relayBase() {
-+      const saved = localStorage.getItem('ctr-web-relay');
-+      const r = (saved === null ? DEFAULT_RELAY : saved).trim();
-+      return r ? r.replace(/^http/i, 'ws').replace(/\/+$/, '').replace(/\?.*$/, '') : '';
++    // Several relays on different hosts, because school filters block some (workers.dev):
++    // the host opens its room on every one it reaches, a joining player uses the first that works.
++    const DEFAULT_RELAYS = ['https://ctr-relay.shlawgisnot90.workers.dev', /*RENDER_RELAY*/];
++    const wsBase = r => r.trim().replace(/^http/i, 'ws').replace(/\/+$/, '').replace(/\?.*$/, '');
++    function relayList() {
++      const own = (localStorage.getItem('ctr-web-relay') || '').trim();
++      return [...new Set([own, ...DEFAULT_RELAYS].filter(Boolean).map(wsBase))];
 +    }
++    const relayBase = () => relayList()[0] || '';
 +
 +    // host: joined players come straight over WebRTC (PeerJS) or through the relay
 +    const guests = new Map(); // key -> { via, send(obj), close(), slot, cell, ... }
-+    let hostPeer = null, roomCode = '', hostStream = null, relayWs = null, relayRetry = 0;
++    let hostPeer = null, roomCode = '', hostStream = null;
++    const hostRelays = new Map(); // relay base -> { ws, retry }
 +    const streamSeen = [0, 0, 0];
 +    function hostBadge() {
 +      const n = guests.size;
@@ -1772,7 +1818,7 @@ index 631858f..30f50c9 100644
 +      const used = new Set([...guests.values()].map(x => x.slot));
 +      const slot = [1, 2, 3].find(x => !used.has(x));
 +      if (!slot) { g.send({ type: 'full' }); setTimeout(() => g.close(), 500); return null; }
-+      Object.assign(g, { slot, cell: -1 });
++      Object.assign(g, { slot, cell: -1, live: true });
 +      guests.set(key, g);
 +      Module.ctrTvViewers = guests.size;
 +      g.send({ type: 'hello', player: slot + 1, via: g.via });
@@ -1790,6 +1836,7 @@ index 631858f..30f50c9 100644
 +      const g = guests.get(key);
 +      if (!g) return;
 +      guests.delete(key);
++      g.live = false;
 +      delete Module.ctrTvPads[g.slot];
 +      try { g.stop && g.stop(); } catch (e) {}
 +      Module.ctrTvViewers = guests.size;
@@ -1835,8 +1882,11 @@ index 631858f..30f50c9 100644
 +        if (e.type === 'unavailable-id' && tries < 5) { hostPeer.destroy(); startHost(tries + 1); return; }
 +        if (!hostPeer.open) startRelayHost();
 +        if (!Module.ctrRoomCode && !relayBase()) showRoom('Multiplayer unavailable (could not reach the room server)');
++        if (!Module.ctrRoomCode) setTimeout(() => { if (!Module.ctrRoomCode) showRoom('Multiplayer unavailable: this network blocks the room servers'); }, 15000);
 +      });
-+      hostPeer.on('disconnected', () => { setTimeout(() => { if (hostPeer && !hostPeer.destroyed) hostPeer.reconnect(); }, 2000); });
++      let reconnects = 0;
++      hostPeer.on('open', () => { reconnects = 0; });
++      hostPeer.on('disconnected', () => { if (reconnects++ < 5) setTimeout(() => { if (hostPeer && !hostPeer.destroyed) hostPeer.reconnect(); }, 2000 * reconnects); });
 +      hostPeer.on('connection', conn => {
 +        conn.on('open', () => {
 +          const g = addGuest(conn.peer, { via: 'direct', send: o => conn.send(o), close: () => conn.close() });
@@ -1856,19 +1906,22 @@ index 631858f..30f50c9 100644
 +        conn.on('error', () => removeGuest(conn.peer));
 +      });
 +    }
-+    function startRelayHost() {
-+      const base = relayBase();
-+      if (!base || relayWs || !roomCode) return;
++    function startRelayHost() { for (const base of relayList()) openRelayRoom(base); }
++    function openRelayRoom(base) {
++      if (!roomCode || (hostRelays.get(base) || {}).ws) return;
 +      const code = roomCode;
++      const slot = hostRelays.get(base) || { ws: null, retry: 0 };
++      hostRelays.set(base, slot);
 +      let ws, ping = 0;
-+      try { ws = new WebSocket(`${base}/room/${code}?role=host`); } catch (e) { console.warn('[CTR Web] relay address', e); return; }
++      try { ws = new WebSocket(`${base}/room/${code}?role=host`); } catch (e) { console.warn('[CTR Web] relay address', base, e); return; }
 +      ws.binaryType = 'arraybuffer';
-+      relayWs = ws;
++      slot.ws = ws;
++      const prefix = `relay:${base}:`;
 +      ws.onopen = () => {
-+        relayRetry = 0;
++        slot.retry = 0;
 +        if (!Module.ctrRoomCode) { Module.ctrRoomCode = roomCode; hostBadge(); }
 +        ping = setInterval(() => { if (ws.readyState === 1) ws.send('{"ping":1}'); }, 20000);
-+        console.log('[CTR Web] relay ready for room', code);
++        console.log('[CTR Web] relay ready for room', code, base);
 +      };
 +      ws.onmessage = e => {
 +        if (typeof e.data !== 'string') return;
@@ -1876,18 +1929,18 @@ index 631858f..30f50c9 100644
 +        try { m = JSON.parse(e.data); } catch (err) { return; }
 +        if (m.ev === 'join') {
 +          const id = m.id;
-+          addGuest('relay:' + id, { via: 'relay', relayId: id,
++          addGuest(prefix + id, { via: 'relay', relayId: id, ws,
 +            send: o => { if (ws.readyState === 1) ws.send(JSON.stringify({ to: id, m: o })); },
 +            close: () => { if (ws.readyState === 1) ws.send(JSON.stringify({ to: id, m: { type: 'bye' }, close: true })); } });
-+        } else if (m.ev === 'leave') removeGuest('relay:' + m.id);
-+        else if (m.from) guestData('relay:' + m.from, m.m);
++        } else if (m.ev === 'leave') removeGuest(prefix + m.id);
++        else if (m.from) guestData(prefix + m.from, m.m);
 +      };
 +      ws.onclose = e => {
 +        clearInterval(ping);
-+        if (relayWs === ws) relayWs = null;
-+        for (const k of [...guests.keys()]) if (k.startsWith('relay:')) removeGuest(k);
-+        if (e.code === 4009) { console.warn('[CTR Web] relay: room code already in use'); return; }
-+        if (code === roomCode && relayRetry++ < 30) setTimeout(startRelayHost, Math.min(30000, 2000 * relayRetry));
++        if (slot.ws === ws) slot.ws = null;
++        for (const k of [...guests.keys()]) if (k.startsWith(prefix)) removeGuest(k);
++        if (e.code === 4009) { console.warn('[CTR Web] relay: room code already in use', base); return; }
++        if (code === roomCode && slot.retry++ < 30) setTimeout(() => openRelayRoom(base), Math.min(30000, 2000 * slot.retry));
 +      };
 +    }
 +    // the picture through the relay: each relay player gets only their own cell, encoded
@@ -1907,16 +1960,16 @@ index 631858f..30f50c9 100644
 +    function setupEncoder(g, w, h) {
 +      g.enc = { state: 'starting' };
 +      pickCodec(w, h).then(cfg => {
-+        if (guests.get('relay:' + g.relayId) !== g) return;
++        if (!g.live) return;
 +        if (!cfg) { g.send({ type: 'error', text: 'The host browser cannot send video through the relay (no WebCodecs).' }); return; }
 +        const enc = new VideoEncoder({
 +          output: chunk => {
-+            if (!relayWs || relayWs.readyState !== 1 || guests.get('relay:' + g.relayId) !== g) return;
++            if (g.ws.readyState !== 1 || !g.live) return;
 +            const buf = new Uint8Array(2 + chunk.byteLength);
 +            buf[0] = g.relayId;
 +            buf[1] = chunk.type === 'key' ? 1 : 0;
 +            chunk.copyTo(buf.subarray(2));
-+            relayWs.send(buf);
++            g.ws.send(buf);
 +          },
 +          error: e => { console.warn('[CTR Web] video encoder', e); g.enc = null; },
 +        });
@@ -1929,14 +1982,14 @@ index 631858f..30f50c9 100644
 +    }
 +    let lastRelayFrame = 0;
 +    function relayFrame(now) {
-+      if (!relayWs || relayWs.readyState !== 1 || typeof VideoEncoder === 'undefined' || now - lastRelayFrame < 30) return;
++      if (typeof VideoEncoder === 'undefined' || now - lastRelayFrame < 30) return;
 +      lastRelayFrame = now;
 +      const cw = canvas.width >> 1, ch = canvas.height >> 1;
 +      for (const g of guests.values()) {
-+        if (g.via !== 'relay' || g.cell < 1) continue;
++        if (g.via !== 'relay' || g.cell < 1 || g.ws.readyState !== 1) continue;
 +        if (!g.enc) { setupEncoder(g, cw, ch); continue; }
 +        if (g.enc.state !== 'configured' || g.enc.encodeQueueSize > 2) continue;
-+        if (relayWs.bufferedAmount > 1500000) { g.wantKey = true; continue; } // slow line: skip, then restart from a key frame
++        if (g.ws.bufferedAmount > 1500000) { g.wantKey = true; continue; } // slow line: skip, then restart from a key frame
 +        const [cx, cy] = CELLS[g.cell];
 +        let frame;
 +        try { frame = new VideoFrame(canvas, { timestamp: Math.round(now * 1000), visibleRect: { x: cx * cw, y: cy * ch, width: cw, height: ch } }); } catch (e) { continue; }
@@ -1946,12 +1999,7 @@ index 631858f..30f50c9 100644
 +        frame.close();
 +      }
 +    }
- 
--        clearPersistentDirectory('/persistent');
--        for (const file of files) {
--          const slash = file.path.lastIndexOf('/');
--          if (slash >= 0) Module.FS.mkdirTree(`/persistent/${file.path.slice(0, slash)}`);
--          Module.FS.writeFile(`/persistent/${file.path}`, file.data);
++
 +    // guest
 +    let guestPeer = null, guestConn = null, guestLink = null, guestVia = 'direct';
 +    let join = null; // { code, joined, timer, tries, relay }
@@ -2020,25 +2068,38 @@ index 631858f..30f50c9 100644
 +      };
 +      guestPeer.on('open', tryConnect);
 +    }
-+    function joinRelay(j) {
++    function joinRelay(j, idx = 0) {
++      const list = relayList();
++      if (idx >= list.length) {
++        joinFailed(j.lastClose === 4004 ? `No game with code ${j.code}. Check the code; the host must have started the game.`
++          : j.lastClose === 4003 ? 'That game already has 4 players.'
++          : 'Could not connect: this network blocks the direct connection and every relay. Try another network (a phone hotspot), or ask for the relay address that works there (Relay server).');
++        return;
++      }
 +      j.relay = true;
-+      joinSay('Direct connection blocked. Joining through the relay…');
-+      let ws, ping = 0;
-+      try { ws = new WebSocket(`${relayBase()}/room/${j.code}?role=guest`); } catch (e) { joinFailed('The relay address is not valid.'); return; }
++      joinSay(idx ? `Trying relay ${idx + 1} of ${list.length}…` : 'Direct connection blocked. Joining through the relay…');
++      let ws, ping = 0, opened = false, done = false;
++      const next = () => { if (done) return; done = true; clearTimeout(j.timer); clearInterval(ping); try { ws.close(); } catch (e) {} if (join === j && !j.joined) joinRelay(j, idx + 1); };
++      try { ws = new WebSocket(`${list[idx]}/room/${j.code}?role=guest`); } catch (e) { next(); return; }
 +      ws.binaryType = 'arraybuffer';
-+      guestVia = 'relay';
-+      guestLink = { send: o => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); }, open: () => ws.readyState === 1 };
-+      j.timer = setTimeout(() => joinFailed('The relay is not answering. Try again in a moment.'), 12000);
-+      ws.onopen = () => { ping = setInterval(() => { if (ws.readyState === 1) ws.send('{"ping":1}'); }, 20000); };
++      j.timer = setTimeout(next, 8000);
++      ws.onopen = () => {
++        opened = true;
++        guestVia = 'relay';
++        guestLink = { send: o => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); }, open: () => ws.readyState === 1 };
++        ping = setInterval(() => { if (ws.readyState === 1) ws.send('{"ping":1}'); }, 20000);
++      };
 +      ws.onmessage = e => {
 +        if (typeof e.data === 'string') { let d; try { d = JSON.parse(e.data); } catch (err) { return; } hostMsg(d); }
 +        else relayVideo(new Uint8Array(e.data));
 +      };
 +      ws.onclose = e => {
 +        clearInterval(ping);
-+        if (guestMode) { netMsg(e.code === 4001 ? 'The host left the game.' : 'Lost the connection to the game. Reload to join again.'); return; }
-+        joinFailed(e.code === 4004 ? `No game with code ${j.code}. Check the code; the host must have started the game.`
-+          : e.code === 4003 ? 'That game already has 4 players.' : 'Could not reach the relay. Check the internet connection, then try again.');
++        if (guestMode && j.joined) { netMsg(e.code === 4001 ? 'The host left the game.' : 'Lost the connection to the game. Reload to join again.'); return; }
++        if (done) return;
++        if (e.code === 4003) { done = true; joinFailed('That game already has 4 players.'); return; }
++        if (opened || e.code === 4004) j.lastClose = e.code; // reached it, but no such room here: the next relay may have it
++        next();
 +      };
 +    }
 +    // the picture through the relay (WebCodecs)
@@ -2075,19 +2136,23 @@ index 631858f..30f50c9 100644
 +      catch (e) { needKey = true; askKey(); }
 +    }
 +    $('joinBtn').addEventListener('click', joinGame);
-+    $('relayUrl').value = localStorage.getItem('ctr-web-relay') ?? DEFAULT_RELAY;
++    $('relayUrl').value = localStorage.getItem('ctr-web-relay') || '';
 +    $('relayUrl').addEventListener('change', () => localStorage.setItem('ctr-web-relay', $('relayUrl').value.trim()));
-+    $('relayReset').addEventListener('click', () => { localStorage.removeItem('ctr-web-relay'); $('relayUrl').value = DEFAULT_RELAY; $('relayMsg').textContent = ''; });
++    $('relayReset').addEventListener('click', () => { localStorage.removeItem('ctr-web-relay'); $('relayUrl').value = ''; $('relayMsg').textContent = ''; });
 +    $('relayTest').addEventListener('click', async () => {
 +      localStorage.setItem('ctr-web-relay', $('relayUrl').value.trim());
-+      const base = relayBase();
-+      if (!base) { $('relayMsg').textContent = 'No relay set: only direct connections.'; return; }
++      const list = relayList();
++      if (!list.length) { $('relayMsg').textContent = 'No relay set: only direct connections.'; return; }
 +      $('relayMsg').textContent = 'Testing…';
-+      try {
-+        const r = await fetch(base.replace(/^ws/i, 'http') + '/?test=1', { cache: 'no-store' });
-+        const j = await r.json();
-+        $('relayMsg').textContent = j && j.ok ? 'The relay works.' : `The relay answered oddly (HTTP ${r.status}).`;
-+      } catch (e) { $('relayMsg').textContent = `Could not reach the relay (${e.message}).`; }
++      const out = await Promise.all(list.map(async base => {
++        const name = base.replace(/^wss?:\/\//, '').split('/')[0];
++        try {
++          const r = await fetch(base.replace(/^ws/i, 'http') + '/?test=1', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
++          const j = await r.json();
++          return `${name}: ${j && j.ok ? 'works' : `odd answer (HTTP ${r.status})`}`;
++        } catch (err) { return `${name}: blocked or down`; }
++      }));
++      $('relayMsg').textContent = out.join(' · ');
 +    });
 +    $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(); });
 +    function enterGuest(code, player) {
@@ -2153,7 +2218,12 @@ index 631858f..30f50c9 100644
 +      }
 +      requestAnimationFrame(guestLoop);
 +    }
-+
+ 
+-        clearPersistentDirectory('/persistent');
+-        for (const file of files) {
+-          const slash = file.path.lastIndexOf('/');
+-          if (slash >= 0) Module.FS.mkdirTree(`/persistent/${file.path.slice(0, slash)}`);
+-          Module.FS.writeFile(`/persistent/${file.path}`, file.data);
 +    /* ---------- start ---------- */
 +    async function startGame(blob, fresh) {
 +      if (gameStarted || !blob) return;

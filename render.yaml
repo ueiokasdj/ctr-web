@@ -1,0 +1,10 @@
+# Render Blueprint: the CTR web relay (multiplayer rooms + GitHub downloads) on onrender.com,
+# a backup for networks that block workers.dev. Free plan.
+services:
+  - type: web
+    name: ctr-relay
+    runtime: node
+    plan: free
+    buildCommand: npm install --prefix relay-node
+    startCommand: node relay-node/server.js
+    healthCheckPath: /?test=1

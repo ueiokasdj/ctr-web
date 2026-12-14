@@ -43,6 +43,22 @@ straight from this repo), or serve the repo folder with any static web server.
 
 What the Android app has that the web can't: the Quest VR view, and game sound for joined players.
 
+## Relays (school and other locked-down networks)
+
+Many networks block what a web game needs: school filters block `workers.dev`, some block
+`api.github.com` or the PeerJS room server, and most stop direct (WebRTC) connections between
+two networks. The page falls back by itself, step by step:
+
+- **GitHub disc download:** the API straight, else through a relay; the disc through the
+  relays in order (`gh-relay/` on Vercel first, then the older Cloudflare one), in 16 MB pieces,
+  so a broken piece is asked again from the next relay and nothing starts over.
+- **Multiplayer:** a direct connection first; if that fails within ~8 s, the relays in order:
+  `relay/` (Cloudflare Worker) and `relay-node/` (any Node host, e.g. Render via `render.yaml`).
+  The host opens its room on every relay it reaches.
+
+Deploy: `gh-relay/` with `npx vercel --prod`; `relay/` with `npx wrangler deploy`;
+`relay-node/` on Render (New > Blueprint > this repo). Each has `/?test=1`.
+
 ## Build
 
 A push to `main` that changes `patches/`, `build.sh`, `UPSTREAM_COMMIT` or `EMSDK_VERSION` builds with
