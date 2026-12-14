@@ -13,5 +13,6 @@ From this folder (Node.js installed):
     npx vercel login
     npx vercel --prod
 
-Pick "create a new project" (call it gh-relay). Vercel prints the address, e.g.
+Pick "create a new project" (call it gh-relay). There must be no index.js in the folder:
+Vercel would serve it as a page instead of running the relay. Vercel prints the address, e.g.
 https://gh-relay.vercel.app. Open https://<address>/?test=1 : "ok": true means it works.
