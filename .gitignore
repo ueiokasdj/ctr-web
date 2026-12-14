@@ -1,2 +1,4 @@
 .build/
+.wrangler/
+node_modules/
 site/

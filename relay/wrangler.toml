@@ -1,0 +1,13 @@
+# CTR Turbocharged web: multiplayer relay (Cloudflare Worker + Durable Object, free plan)
+# deploy: npx wrangler login   then   npx wrangler deploy
+name = "ctr-relay"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
