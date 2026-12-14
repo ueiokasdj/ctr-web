@@ -1,4 +1,16 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/proxy" }],
-  "functions": { "api/proxy.js": { "maxDuration": 60 } }
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/proxy"
+    }
+  ],
+  "functions": {
+    "api/proxy.js": {
+      "maxDuration": 60
+    }
+  },
+  "regions": [
+    "fra1"
+  ]
 }
