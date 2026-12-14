@@ -16,7 +16,7 @@ emcmake cmake -S "$src" -B "$bld" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TE
 cmake --build "$bld"
 rm -rf "$out"; mkdir -p "$out"
 cp "$bld/ctr-native.html" "$out/index.html"
-cp "$bld"/ctr-native.{js,wasm,data} "$bld/LICENSE" "$bld/THIRD_PARTY_NOTICES.md" "$out/"
+cp "$bld"/ctr-native.{js,wasm,data} "$bld/peerjs.min.js" "$bld/LICENSE" "$bld/THIRD_PARTY_NOTICES.md" "$out/"
 cp -r "$bld/licenses" "$out/licenses"
 mkdir -p "$out/assets"; cp -r "$bld/assets/fonts" "$out/assets/fonts"
 echo "built $out"

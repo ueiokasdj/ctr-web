@@ -25,14 +25,23 @@ straight from this repo), or serve the repo folder with any static web server.
   no anti-aliasing and normal level of detail, and skips the first-run "experience" picker (its presets
   turn 60 fps back on). Full is 1280x720 with the game's own settings. The canvas keeps its render size and
   is only scaled up on screen, so a big or high-DPI screen costs no extra GPU time.
-- **Controls:** any gamepad; keyboard (arrows steer, C = Cross, V = Circle, X = Square, Z = Triangle,
-  Right Shift = R1, Left Shift = L1, Enter = Start, Space = Select); touch controls with the same layout
-  as the Android app (stick left, buttons right, L1 above the stick, Select/Start at the top). The 🎮
-  button top right turns touch controls on and off; ⛶ is fullscreen.
+- **Multiplayer (2-4 players, each on their own device, no split screen):** the host starts the game and
+  sees a room code at the top. Friends open the same page, type the code under *Play together* and join
+  as players 2-4; they don't need the disc. The game draws every player's own full view (the Android
+  app's TV mode), the host page streams it over WebRTC ([PeerJS](https://peerjs.com), MIT, with its free
+  public room server), each joined player sees only their own view, and their controls go back to the
+  host. Joined players get rumble on their pad; game sound plays on the host only.
+- **Controllers:** DualSense, DualShock 4, Xbox, Switch Pro (USB or Bluetooth). PlayStation pads that the
+  browser leaves unmapped are put into the standard layout by the page, the touchpad click is Select,
+  and rumble works where the browser supports it (Chrome, Edge).
+- **Keyboard (changeable):** WASD = left stick; ↓ / K = Cross, ← / J = Square, → / L = Circle,
+  ↑ / I = Triangle; E or Space = R1, Q = L1, Enter = Start, Backspace = Select. *Change keys* (on the
+  start screen, or ⌨ during play) rebinds any button, two keys each, saved in the browser.
+- **Touch:** the same layout as the Android app (stick left, buttons right, L1 above the stick,
+  Select/Start at the top). 🎮 top right turns touch controls on and off; ⛶ is fullscreen.
 - **Saves:** kept in the browser; *Save data* exports or imports them.
 
-What the Android app has that the web can't: the TV mode (a browser page can't run a server
-for other devices), and the Quest VR view.
+What the Android app has that the web can't: the Quest VR view, and game sound for joined players.
 
 ## Build
 
@@ -52,7 +61,8 @@ Local build (needs [emsdk](https://emscripten.org) with the version in `EMSDK_VE
 - `0002-web.patch`: the web port: the page (`web/shell.html`), disc reads from the page's Blob on demand
   (`platform/native_disc_image.c`, Asyncify), render size chosen by the page (`main.c`),
   a fixed-size canvas (no resizing to the screen's pixels), the native 3D renderer turned on for WebGL 2,
-  a bigger Asyncify stack.
+  a bigger Asyncify stack; the phone layer (`ctr_flat_android.c`) drawing the 2x2 view atlas, the
+  browser TV mode (`platform/quest/tv/ctr_tv_web.c`: joined players' pads and rumble), PeerJS.
 
 ## Licence
 
