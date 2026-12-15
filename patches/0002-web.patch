@@ -677,7 +677,7 @@ diff --git a/web/shell.html b/web/shell.html
 index 631858f..b3098db 100644
 --- a/web/shell.html
 +++ b/web/shell.html
-@@ -2,304 +2,1445 @@
+@@ -2,304 +2,1511 @@
  <html lang="en">
  <head>
    <meta charset="utf-8">
@@ -696,6 +696,64 @@ index 631858f..b3098db 100644
 -
 +    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
      * { box-sizing: border-box; }
+-
+-    body {
+-      margin: 0;
+-      min-height: 100vh;
+-      display: grid;
+-      place-items: center;
+-      background: #242424;
+-    }
+-
+-    main {
+-      width: min(1280px, 100vw);
+-      padding: 20px;
+-    }
+-
+-    .launcher {
+-      margin-bottom: 14px;
+-      display: flex;
+-      flex-wrap: wrap;
+-      align-items: center;
+-      gap: 10px;
+-      padding: 12px 14px;
+-      border: 1px solid #353535;
+-      background: #181818;
+-    }
+-
+-    .launcher strong { margin-right: auto; }
+-
+-    input[type="file"] { max-width: 100%; }
+-
+-    button {
+-      border: 0;
+-      padding: 9px 18px;
+-      font: inherit;
+-      font-weight: 700;
+-      cursor: pointer;
+-      background: #f28c18;
+-      color: #111;
+-    }
+-
+-    button:disabled {
+-      cursor: default;
+-      opacity: 0.45;
+-    }
+-
+-    #status {
+-      flex-basis: 100%;
+-      color: #bdb8ae;
+-      font-size: 0.9rem;
+-    }
+-
+-    #canvas {
+-      display: block;
+-      width: 100%;
+-      aspect-ratio: 16 / 9;
+-      background: #000;
+-      outline: none;
+-    }
+-
 +    html, body { margin: 0; height: 100%; background: #000; color: #f4f1ea; overflow: hidden;
 +      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 +    #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -712,14 +770,7 @@ index 631858f..b3098db 100644
 +    #netMsg.on { display: flex; }
 +    .mp { border: 1px solid #3a3226; border-radius: 10px; padding: 10px 12px; margin: 8px 0 4px; background: #17161a; }
 +    .mp h2 { margin: 0 0 4px; font-size: 0.98rem; color: #ffcf7a; }
- 
--    body {
--      margin: 0;
--      min-height: 100vh;
--      display: grid;
--      place-items: center;
--      background: #242424;
--    }
++
 +    /* start screen */
 +    #start { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px;
 +      background: radial-gradient(ellipse at 50% 0%, #3a1f06 0%, #120c06 55%, #07080b 100%); overflow-y: auto; }
@@ -746,11 +797,7 @@ index 631858f..b3098db 100644
 +    label.chk { display: flex; gap: 6px; align-items: center; font-size: 0.86rem; color: #cfc8bb; }
 +    .small { font-size: 0.78rem; color: #8d877d; }
 +    .small a { color: #b9a98e; }
- 
--    main {
--      width: min(1280px, 100vw);
--      padding: 20px;
--    }
++
 +    /* top-right buttons while playing */
 +    #hud { position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 15;
 +      display: none; gap: 8px; }
@@ -766,19 +813,7 @@ index 631858f..b3098db 100644
 +    .round { width: 40px; height: 40px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center;
 +      background: rgba(20, 20, 24, 0.55); border: 2px solid rgba(255, 255, 255, 0.35); color: #fff; font-size: 18px; }
 +    .round.on { border-color: #f28c18; }
- 
--    .launcher {
--      margin-bottom: 14px;
--      display: flex;
--      flex-wrap: wrap;
--      align-items: center;
--      gap: 10px;
--      padding: 12px 14px;
--      border: 1px solid #353535;
--      background: #181818;
--    }
--
--    .launcher strong { margin-right: auto; }
++
 +    /* touch controls (same layout as the Android phone app) */
 +    #touch { position: fixed; inset: 0; z-index: 10; display: none; pointer-events: none; }
 +    #touch.on { display: block; }
@@ -800,30 +835,34 @@ index 631858f..b3098db 100644
 +    #ghList a { color: #f2b45c; }
 +    #rotate { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; text-align: center;
 +      background: rgba(0, 0, 0, 0.85); font-size: 1.1rem; padding: 24px; }
-+  </style>
-+</head>
-+<body>
+   </style>
+ </head>
+ <body>
+-  <main>
+-    <section class="launcher">
+-      <strong>Crash Team Racing: Turbocharged</strong>
+-      <label>CTR disc <input id="disc" type="file" accept=".bin,application/octet-stream"></label>
+-      <label>Online Key File <input id="account-key" type="file" accept=".key,text/plain"></label>
+-      <button id="export-save" type="button" disabled>Export Save</button>
+-      <button id="import-save" type="button" disabled>Import Save</button>
+-      <input id="import-save-file" type="file" accept=".hosave,application/json" hidden>
+-      <button id="play" type="button" disabled>Play</button>
+-      <div id="status">Loading WebAssembly runtime...</div>
+-      <div>Font licences:
+-        <a href="assets/fonts/LuckiestGuy-Apache-2.0.txt">Luckiest Guy (Apache 2.0)</a>,
+-        <a href="assets/fonts/LuckiestGuy-NOTICE.txt">attribution</a>,
+-        <a href="assets/fonts/FuzzyBubbles-OFL.txt">Fuzzy Bubbles (OFL 1.1)</a>.
 +  <div id="stage"><div id="view">
 +    <canvas id="canvas" width="1280" height="720" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 +    <video id="remote" playsinline autoplay muted hidden></video><canvas id="remoteCanvas" hidden></canvas>
 +  </div></div>
 +  <div id="room"></div>
 +  <div id="netMsg"></div>
- 
--    input[type="file"] { max-width: 100%; }
++
 +  <div id="touch">
 +    <div id="stickBase"></div><div id="stickKnob"></div>
 +  </div>
- 
--    button {
--      border: 0;
--      padding: 9px 18px;
--      font: inherit;
--      font-weight: 700;
--      cursor: pointer;
--      background: #f28c18;
--      color: #111;
--    }
++
 +  <div id="keysPanel" hidden>
 +    <div class="kbox">
 +      <h2>Keyboard keys</h2>
@@ -837,30 +876,14 @@ index 631858f..b3098db 100644
 +    <button class="round" id="keysBtn" title="Keyboard keys">⌨</button>
 +    <button class="round" id="fsBtn" title="Fullscreen">⛶</button>
 +  </div>
- 
--    button:disabled {
--      cursor: default;
--      opacity: 0.45;
--    }
++
 +  <div id="rotate">Turn your phone sideways to play.</div>
- 
--    #status {
--      flex-basis: 100%;
--      color: #bdb8ae;
--      font-size: 0.9rem;
--    }
++
 +  <div id="start">
 +    <div class="card">
 +      <h1>Crash Team Racing: Turbocharged</h1>
 +      <p class="sub">Web port of our CTR Android app, with its multiplayer: every player gets a full screen of their own on their own device. Bring your own disc: the game files are not included.</p>
- 
--    #canvas {
--      display: block;
--      width: 100%;
--      aspect-ratio: 16 / 9;
--      background: #000;
--      outline: none;
--    }
++
 +      <div class="mp">
 +        <h2>Play together (2-4 players)</h2>
 +        <div class="small">The host starts the game with the disc below and gets a room code. Everyone else types the code here, no disc needed, and plays as player 2, 3 or 4 with a gamepad, keyboard or touch. Then the host picks a 2, 3 or 4 player race.</div>
@@ -877,25 +900,13 @@ index 631858f..b3098db 100644
 +            <button type="button" id="relayTest">Test</button><button type="button" id="relayReset">Clear</button></div>
 +          <div id="relayMsg" class="small"></div>
 +        </details>
-+      </div>
- 
--  </style>
--</head>
--<body>
--  <main>
--    <section class="launcher">
--      <strong>Crash Team Racing: Turbocharged</strong>
--      <label>CTR disc <input id="disc" type="file" accept=".bin,application/octet-stream"></label>
--      <label>Online Key File <input id="account-key" type="file" accept=".key,text/plain"></label>
--      <button id="export-save" type="button" disabled>Export Save</button>
--      <button id="import-save" type="button" disabled>Import Save</button>
--      <input id="import-save-file" type="file" accept=".hosave,application/json" hidden>
--      <button id="play" type="button" disabled>Play</button>
--      <div id="status">Loading WebAssembly runtime...</div>
--      <div>Font licences:
--        <a href="assets/fonts/LuckiestGuy-Apache-2.0.txt">Luckiest Guy (Apache 2.0)</a>,
--        <a href="assets/fonts/LuckiestGuy-NOTICE.txt">attribution</a>,
--        <a href="assets/fonts/FuzzyBubbles-OFL.txt">Fuzzy Bubbles (OFL 1.1)</a>.
+       </div>
+-    </section>
+-
+-    <canvas id="canvas" width="1280" height="720" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+-  </main>
+-
++
 +      <div id="discRow" class="row">
 +        <label class="filebtn primary">Choose your CTR disc (ctr-u.bin)
 +          <input id="disc" type="file" accept=".bin,application/octet-stream">
@@ -908,7 +919,7 @@ index 631858f..b3098db 100644
 +      </div>
 +      <details id="ghBox">
 +        <summary>Load the disc from GitHub</summary>
-+        <div class="small" style="margin-top:6px">Paste a GitHub repo that has your CTR disc (ctr-u.bin, or a .zip with it) in its releases.</div>
++        <div class="small" style="margin-top:6px">Paste a GitHub repo that has your CTR disc (ctr-u.bin, or a .zip with it) in its releases. If the repo has the "Mirror releases" workflow, the disc comes from raw.githubusercontent.com, which school networks let through.</div>
 +        <div class="row">
 +          <input id="ghRepo" class="txt" type="text" placeholder="owner/repo or github.com/owner/repo" autocomplete="off" autocapitalize="off" spellcheck="false">
 +          <button id="ghSearch">Search</button>
@@ -932,12 +943,9 @@ index 631858f..b3098db 100644
 +          </select>
 +        </label>
 +        <span id="gfxNote" class="small"></span>
-       </div>
--    </section>
++      </div>
 +      <label class="chk"><input type="checkbox" id="remember" checked> Remember the disc in this browser (no need to pick it again)</label>
- 
--    <canvas id="canvas" width="1280" height="720" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
--  </main>
++
 +      <div id="status">Loading the game engine…</div>
 +      <div class="bar"><div id="barFill"></div></div>
 +
@@ -967,7 +975,7 @@ index 631858f..b3098db 100644
 +        Fonts: <a href="assets/fonts/LuckiestGuy-Apache-2.0.txt">Luckiest Guy</a>, <a href="assets/fonts/FuzzyBubbles-OFL.txt">Fuzzy Bubbles</a>.</p>
 +    </div>
 +  </div>
- 
++
 +  <script src="peerjs.min.js"></script>
    <script>
 -    const discInput = document.getElementById('disc');
@@ -991,12 +999,17 @@ index 631858f..b3098db 100644
 +    let runtimeReady = false, persistenceReady = false, gameStarted = false;
 +    let savedDisc = null;
      const saveArchiveFormat = 'CTR-HIGH-OCTANE-WEB-SAVE-V1';
-+    const DISC_SECTOR = 2352;
- 
+-
 -    function updatePlayState() {
 -      playButton.disabled = !runtimeReady || !persistenceReady || gameStarted || !discInput.files.length;
 -      exportSaveButton.disabled = !persistenceReady;
 -      importSaveButton.disabled = !persistenceReady || gameStarted;
+-    }
+-
+-    discInput.addEventListener('change', updatePlayState);
+-
++    const DISC_SECTOR = 2352;
++
 +    /* ---------- controllers: PlayStation pads always get the standard layout ----------
 +       Chrome, Firefox and Safari usually map a DualSense / DualShock 4 to the "standard"
 +       layout; when one does not (some Linux, Bluetooth and Chromebook setups) the raw
@@ -1068,15 +1081,11 @@ index 631858f..b3098db 100644
 +      const before = m.textContent;
 +      m.textContent = text; m.classList.add('on');
 +      setTimeout(() => { if (m.textContent === text) { m.textContent = before; m.classList.toggle('on', !!before); } }, 3000);
-     }
- 
--    discInput.addEventListener('change', updatePlayState);
--
--    function syncPersistentStorage(populate) {
++    }
++
 +    /* ---------- remembered disc (IndexedDB keeps the Blob on disk, not in memory) ---------- */
 +    function discDb() {
-       return new Promise((resolve, reject) => {
--        Module.FS.syncfs(populate, error => error ? reject(error) : resolve());
++      return new Promise((resolve, reject) => {
 +        const req = indexedDB.open('ctr-web-disc', 1);
 +        req.onupgradeneeded = () => req.result.createObjectStore('disc');
 +        req.onsuccess = () => resolve(req.result);
@@ -1106,9 +1115,9 @@ index 631858f..b3098db 100644
 +        const tx = db.transaction('disc', 'readwrite');
 +        tx.objectStore('disc').delete('ctr-u.bin');
 +        tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
-       });
-     }
- 
++      });
++    }
++
 +    function checkDisc(blob) {
 +      if (!blob || !blob.size) return 'That file is empty.';
 +      if (blob.size % DISC_SECTOR !== 0) return 'That file is not a raw .bin disc image (its size is not a whole number of 2352-byte sectors). Use the single .bin of the NTSC-U disc.';
@@ -1148,7 +1157,12 @@ index 631858f..b3098db 100644
 +
 +    /* ---------- save data (IDBFS at /persistent, as upstream) ---------- */
 +    let persistenceSyncInFlight = false, persistenceSyncQueued = false;
-+    function syncPersistentStorage(populate) {
+     function syncPersistentStorage(populate) {
+-      return new Promise((resolve, reject) => {
+-        Module.FS.syncfs(populate, error => error ? reject(error) : resolve());
+-      });
+-    }
+-
 +      return new Promise((resolve, reject) => Module.FS.syncfs(populate, e => e ? reject(e) : resolve()));
 +    }
      function requestPersistentStorageSync() {
@@ -1178,11 +1192,12 @@ index 631858f..b3098db 100644
 -        result += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
 -      }
 -      return btoa(result);
+-    }
+-
 +      let s = '';
 +      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
 +      return btoa(s);
-     }
--
++    }
      function base64ToBytes(text) {
 -      const binary = atob(text);
 -      const bytes = new Uint8Array(binary.length);
@@ -1203,6 +1218,9 @@ index 631858f..b3098db 100644
 -            data: bytesToBase64(Module.FS.readFile(fullPath, { encoding: 'binary' }))
 -          });
 -        }
+-      }
+-    }
+-
 +      const b = atob(text), out = new Uint8Array(b.length);
 +      for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
 +      return out;
@@ -1212,9 +1230,8 @@ index 631858f..b3098db 100644
 +        const full = `${path}/${name}`, st = Module.FS.stat(full);
 +        if (Module.FS.isDir(st.mode)) collectPersistentFiles(full, base, files);
 +        else if (Module.FS.isFile(st.mode)) files.push({ path: full.slice(base.length + 1), data: bytesToBase64(Module.FS.readFile(full, { encoding: 'binary' })) });
-       }
-     }
--
++      }
++    }
      function clearPersistentDirectory(path) {
 -      const entries = Module.FS.readdir(path).filter(name => name !== '.' && name !== '..');
 -      for (const name of entries) {
@@ -1226,11 +1243,8 @@ index 631858f..b3098db 100644
 -        } else {
 -          Module.FS.unlink(fullPath);
 -        }
-+      for (const name of Module.FS.readdir(path).filter(n => n !== '.' && n !== '..')) {
-+        const full = `${path}/${name}`, st = Module.FS.stat(full);
-+        if (Module.FS.isDir(st.mode)) { clearPersistentDirectory(full); Module.FS.rmdir(full); } else Module.FS.unlink(full);
-       }
-     }
+-      }
+-    }
 -
 -    function validateArchivePath(path) {
 -      if (!path || path.startsWith('/') || path.includes('\\')) return false;
@@ -1239,6 +1253,11 @@ index 631858f..b3098db 100644
 -
 -    exportSaveButton.addEventListener('click', async () => {
 -      if (!persistenceReady) return;
++      for (const name of Module.FS.readdir(path).filter(n => n !== '.' && n !== '..')) {
++        const full = `${path}/${name}`, st = Module.FS.stat(full);
++        if (Module.FS.isDir(st.mode)) { clearPersistentDirectory(full); Module.FS.rmdir(full); } else Module.FS.unlink(full);
++      }
++    }
 +    const validArchivePath = p => p && !p.startsWith('/') && !p.includes('\\') && p.split('/').every(x => x && x !== '.' && x !== '..');
 +    $('export-save').addEventListener('click', async () => {
        try {
@@ -1265,32 +1284,53 @@ index 631858f..b3098db 100644
 -      }
 +        setStatus(`Exported ${files.length} save file${files.length === 1 ? '' : 's'}.`);
 +      } catch (e) { setStatus(`Save export failed: ${e}`, true); }
-+    });
+     });
+-
+-    importSaveButton.addEventListener('click', () => {
+-      if (persistenceReady && !gameStarted) importSaveInput.click();
+-    });
+-
+-    importSaveInput.addEventListener('change', async () => {
+-      if (!persistenceReady || gameStarted || !importSaveInput.files.length) return;
 +    $('import-save').addEventListener('click', () => { if (persistenceReady && !gameStarted) $('import-save-file').click(); });
 +    $('import-save-file').addEventListener('change', async () => {
 +      const input = $('import-save-file');
 +      if (!input.files.length) return;
-+      try {
+       try {
+-        const archive = JSON.parse(await importSaveInput.files[0].text());
+-        if (!archive || archive.format !== saveArchiveFormat || !Array.isArray(archive.files)) {
+-          throw new Error('Unsupported save archive');
+-        }
+-
+-        const files = archive.files.map(file => {
+-          if (!file || typeof file.path !== 'string' || typeof file.data !== 'string' || !validateArchivePath(file.path)) {
+-            throw new Error('Invalid save archive entry');
+-          }
+-          return { path: file.path, data: base64ToBytes(file.data) };
 +        const archive = JSON.parse(await input.files[0].text());
 +        if (!archive || archive.format !== saveArchiveFormat || !Array.isArray(archive.files)) throw new Error('not a CTR web save');
 +        const files = archive.files.map(f => {
 +          if (!f || typeof f.path !== 'string' || typeof f.data !== 'string' || !validArchivePath(f.path)) throw new Error('bad entry');
 +          return { path: f.path, data: base64ToBytes(f.data) };
-+        });
-+        clearPersistentDirectory('/persistent');
+         });
+-
+         clearPersistentDirectory('/persistent');
+-        for (const file of files) {
+-          const slash = file.path.lastIndexOf('/');
+-          if (slash >= 0) Module.FS.mkdirTree(`/persistent/${file.path.slice(0, slash)}`);
+-          Module.FS.writeFile(`/persistent/${file.path}`, file.data);
 +        for (const f of files) {
 +          const slash = f.path.lastIndexOf('/');
 +          if (slash >= 0) Module.FS.mkdirTree(`/persistent/${f.path.slice(0, slash)}`);
 +          Module.FS.writeFile(`/persistent/${f.path}`, f.data);
-+        }
-+        await syncPersistentStorage(false);
+         }
+         await syncPersistentStorage(false);
+-        statusText.textContent = `Imported ${files.length} persistent file${files.length === 1 ? '' : 's'}.`;
 +        setStatus(`Imported ${files.length} save file${files.length === 1 ? '' : 's'}.`);
 +      } catch (e) { setStatus(`Save import failed: ${e.message || e}`, true); }
 +      finally { input.value = ''; }
-     });
- 
--    importSaveButton.addEventListener('click', () => {
--      if (persistenceReady && !gameStarted) importSaveInput.click();
++    });
++
 +    /* ---------- canvas: biggest 16:9 box that fits ---------- */
 +    // The game's canvas is a 2x2 atlas: top left = this player's view, the other cells =
 +    // the joined players' views (sent to them as one video). The page shows one cell.
@@ -1540,10 +1580,8 @@ index 631858f..b3098db 100644
 +    $('fsBtn').addEventListener('click', () => {
 +      if (document.fullscreenElement) document.exitFullscreen?.();
 +      else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
-     });
- 
--    importSaveInput.addEventListener('change', async () => {
--      if (!persistenceReady || gameStarted || !importSaveInput.files.length) return;
++    });
++
 +
 +    /* ---------- disc from GitHub releases (like Play-1 / Play-2) ---------- */
 +    // GitHub download relays, tried in order; the one that works is remembered. Cloudflare (fast,
@@ -1589,17 +1627,28 @@ index 631858f..b3098db 100644
 +      localStorage.setItem('ctr-web-gh-repo', repo);
 +      msg.textContent = `Reading releases of ${repo}…`;
 +      const found = [];
++      const index = await mirrorIndex(repo);
++      const mirrored = new Map();
++      if (index) for (const r of index.releases) for (const a of r.assets || []) if (a.mirror) mirrored.set(a.id, { ...a.mirror, repo });
++      const take = rels => { for (const r of rels) for (const a of r.assets || []) if (looksLikeDisc(a)) found.push({ ...a, tag: r.tag_name || r.name || '', mirror: mirrored.get(a.id) }); };
 +      try {
 +        for (let page = 1; page <= 5; page++) {
-+          const res = await ghApi(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`);
++          const url = `https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`;
++          // with a mirror list in hand, don't wait on the relays for the API
++          const res = index ? await fetch(url, { headers: { Accept: 'application/vnd.github+json', ...ghAuth() }, signal: AbortSignal.timeout(8000) }) : await ghApi(url);
 +          if (res.status === 404) throw new Error(gh.token ? 'repo not found' : 'repo not found (private? add a token in GitHub settings)');
 +          if (res.status === 403 || res.status === 429) throw new Error('GitHub rate limit reached, try later or add a token');
 +          if (!res.ok) throw new Error(`HTTP ${res.status}`);
 +          const rels = await res.json();
-+          for (const r of rels) for (const a of r.assets || []) if (looksLikeDisc(a)) found.push({ ...a, tag: r.tag_name || r.name || '' });
++          take(rels);
 +          if (rels.length < 100) break;
 +        }
-+      } catch (e) { msg.textContent = `Could not read the releases: ${e.message}`; return; }
++      } catch (e) {
++        if (!index) { msg.textContent = `Could not read the releases: ${e.message}`; return; }
++        console.warn('[CTR Web] GitHub API unavailable, using the mirror list', e.message);
++        found.length = 0;
++        take(index.releases);
++      }
 +      if (!found.length) { msg.textContent = `No CTR disc found in the releases of ${repo} (looking for a raw .bin of whole 2352-byte sectors, or a .zip).`; return; }
 +      msg.textContent = `${found.length} file${found.length === 1 ? '' : 's'} found. Install keeps the disc in this browser and starts the game.`;
 +      for (const a of found) {
@@ -1612,6 +1661,52 @@ index 631858f..b3098db 100644
 +    }
 +    $('ghSearch').addEventListener('click', ghSearch);
 +    $('ghRepo').addEventListener('keydown', e => { if (e.key === 'Enter') ghSearch(); });
++
++    /* School-network mirror: filters that block GitHub's release-file host and every relay still let
++       raw.githubusercontent.com through (the chat fetches Geometry Dash and Snow Rider from there).
++       The games repo's "Mirror releases" workflow copies each release file into its `mirror` branch
++       in 16 MB parts plus an index.json; they are read with plain fetch() from raw, or from jsDelivr
++       (files up to 20 MB) when raw fails. */
++    const mirrorBases = repo => [`https://raw.githubusercontent.com/${repo}/mirror/`, `https://cdn.jsdelivr.net/gh/${repo}@mirror/`];
++    const notAPage = res => !/text\/html/i.test(res.headers.get('content-type') || '');
++    async function mirrorIndex(repo) {
++      for (const base of mirrorBases(repo)) {
++        try {
++          const res = await fetch(`${base}index.json`, { signal: AbortSignal.timeout(10000), cache: 'no-cache' });
++          if (!res.ok || !notAPage(res)) continue;
++          const index = await res.json();
++          if (index && index.format === 'gh-mirror-1' && Array.isArray(index.releases)) return index;
++        } catch (e) {}
++      }
++      return null;
++    }
++    async function downloadFromMirror(a, onProgress) {
++      const m = a.mirror, partSize = m.part_size || 16 * 1048576, bases = mirrorBases(m.repo);
++      const got = new Array(m.parts).fill(0), blobs = new Array(m.parts);
++      const report = () => onProgress(got.reduce((x, y) => x + y, 0));
++      let last = '';
++      async function part(k) {
++        const want = k === m.parts - 1 ? a.size - partSize * k : partSize;
++        for (let round = 0; round < 3; round++) for (const base of bases) {
++          try {
++            const res = await fetch(`${base}${m.dir}/${String(k).padStart(3, '0')}.part`);
++            if (!res.ok || !notAPage(res)) { last = res.ok ? 'blocked (a web page came back)' : `HTTP ${res.status}`; res.body?.cancel?.(); continue; }
++            const blob = await readBody(res, 0, n => { got[k] = n; report(); });
++            if (blob.size === want) return blob;
++            last = 'a part ended early';
++          } catch (e) { last = e.message || 'network error'; }
++          got[k] = 0;
++        }
++        throw new Error(`part ${k + 1} of ${m.parts} failed (${last})`);
++      }
++      let next = 0;
++      await Promise.all(Array.from({ length: Math.min(PARALLEL, m.parts) }, async () => {
++        while (next < m.parts) { const k = next++; blobs[k] = await part(k); }
++      }));
++      const blob = new Blob(blobs);
++      if (blob.size !== a.size) throw new Error('the mirrored file has the wrong size');
++      return blob;
++    }
 +
 +    // GitHub's API: straight, or through the relays when this network blocks api.github.com
 +    async function ghApi(url) {
@@ -1646,6 +1741,13 @@ index 631858f..b3098db 100644
 +    // (HTML instead of the file) counts as a failure.
 +    const PIECE = 8 * 1048576, PARALLEL = 4;
 +    async function downloadAsset(a, onProgress) {
++      let mirrorFail = '';
++      if (a.mirror) {
++        try { return await downloadFromMirror(a, onProgress); } catch (e) {
++          console.warn('[CTR Web] mirror download failed, trying the relays', e.message);
++          mirrorFail = e.message; onProgress(0);
++        }
++      }
 +      const targets = [];
 +      if (gh.token && a.url) targets.push({ url: a.url, headers: { Accept: 'application/octet-stream', ...ghAuth() } });
 +      targets.push({ url: a.browser_download_url, headers: {} });
@@ -1675,8 +1777,10 @@ index 631858f..b3098db 100644
 +            return { blob };
 +          } catch (e) { fails.push(e.message || 'network error'); done.set(start, 0); }
 +        }
-+        const err = new Error(`Download failed (${[...new Set(fails)].slice(-3).join(', ')}). This network may block every download relay: `
-+          + 'set one that works here in GitHub settings, or download the file yourself and choose it above.');
++        const err = new Error((mirrorFail ? `The school-network copy failed (${mirrorFail}). ` : '')
++          + `Download failed (${[...new Set(fails)].slice(-3).join(', ')}). This network may block every download relay: `
++          + 'set one that works here in GitHub settings, or download the file yourself and choose it above.'
++          + (a.mirror ? '' : " On school networks: add the 'Mirror releases' workflow to the games repo so the disc can come from raw.githubusercontent.com."));
 +        err.manual = true;
 +        throw err;
 +      }
@@ -1727,10 +1831,7 @@ index 631858f..b3098db 100644
 +      const bar = li.querySelector('.bar'), fill = bar.firstElementChild, msg = li.querySelector('.msg');
 +      bar.hidden = false; msg.hidden = false; msg.classList.remove('err');
 +      const t0 = performance.now();
-       try {
--        const archive = JSON.parse(await importSaveInput.files[0].text());
--        if (!archive || archive.format !== saveArchiveFormat || !Array.isArray(archive.files)) {
--          throw new Error('Unsupported save archive');
++      try {
 +        await navigator.storage?.persist?.().catch(() => {});
 +        let blob = await downloadAsset(a, got => {
 +          fill.style.width = `${Math.round(got / a.size * 100)}%`;
@@ -1752,7 +1853,7 @@ index 631858f..b3098db 100644
 +          const link = document.createElement('a');
 +          link.href = a.browser_download_url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = ' Download it yourself';
 +          msg.appendChild(link);
-         }
++        }
 +      } finally { ghBusy = false; }
 +    }
 +
@@ -1785,10 +1886,7 @@ index 631858f..b3098db 100644
 +      try { Module.FS.writeFile(path, lines.join('\n') + '\n'); } catch (e) { console.warn('[CTR Web] could not write config', e); }
 +    }
 +
- 
--        const files = archive.files.map(file => {
--          if (!file || typeof file.path !== 'string' || typeof file.data !== 'string' || !validateArchivePath(file.path)) {
--            throw new Error('Invalid save archive entry');
++
 +    /* ---------- multiplayer over WebRTC (PeerJS) ----------
 +       The Android app's TV mode in the browser: the host's game draws every TV player's
 +       own full view into a cell of its canvas (platform/quest/ctr_flat_android.c); the
@@ -1910,9 +2008,8 @@ index 631858f..b3098db 100644
 +          } catch (e) {
 +            console.warn('[CTR Web] could not send the picture', e);
 +            try { conn.send({ type: 'error', text: 'The host browser could not share its picture.' }); } catch (e2) {}
-           }
--          return { path: file.path, data: base64ToBytes(file.data) };
-         });
++          }
++        });
 +        conn.on('data', d => guestData(conn.peer, d));
 +        conn.on('close', () => removeGuest(conn.peer));
 +        conn.on('error', () => removeGuest(conn.peer));
@@ -2230,12 +2327,7 @@ index 631858f..b3098db 100644
 +      }
 +      requestAnimationFrame(guestLoop);
 +    }
- 
--        clearPersistentDirectory('/persistent');
--        for (const file of files) {
--          const slash = file.path.lastIndexOf('/');
--          if (slash >= 0) Module.FS.mkdirTree(`/persistent/${file.path.slice(0, slash)}`);
--          Module.FS.writeFile(`/persistent/${file.path}`, file.data);
++
 +    /* ---------- start ---------- */
 +    async function startGame(blob, fresh) {
 +      if (gameStarted || !blob) return;
@@ -2245,9 +2337,7 @@ index 631858f..b3098db 100644
 +        if (fresh && $('remember').checked) {
 +          setStatus('Remembering the disc in this browser…');
 +          try { await discPut(blob); } catch (e) { console.warn('[CTR Web] could not store the disc', e); }
-         }
--        await syncPersistentStorage(false);
--        statusText.textContent = `Imported ${files.length} persistent file${files.length === 1 ? '' : 's'}.`;
++        }
 +        // the disc stays a Blob; the game reads it on demand (see native_disc_image.c)
 +        applyGfx();
 +        Module.ctrDisc = blob;
@@ -2276,8 +2366,9 @@ index 631858f..b3098db 100644
          console.error(error);
 -      } finally {
 -        importSaveInput.value = '';
-       }
+-      }
 -    });
++      }
 +    }
  
      var Module = {
